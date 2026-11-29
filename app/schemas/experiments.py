@@ -219,7 +219,10 @@ class DiffItemRead(BaseModel):
 
 class ConditionDiffRead(BaseModel):
     items: list[DiffItemRead]
-    count: int
+    count: int  # number of items
+    variables: list[str]  # distinct changed variables (01b 7.5)
+    variable_count: int
+    structure_differs: bool  # steps were not compared seq by seq
 
 
 class TrialSummary(BaseModel):

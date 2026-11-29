@@ -88,7 +88,7 @@ def metric_values(trial: TrialData) -> dict[str, float | None]:
 def compare(
     trials: list[TrialData],
     *,
-    diff_count: int,
+    changed_variables: tuple[str, ...],
     extraction_style: str,
     include_deviated: bool = False,
 ) -> Comparison:
@@ -111,7 +111,7 @@ def compare(
     warnings = collect_warnings(
         n_by_condition={label: conditions[label].included_trial_count for label in LABELS},
         order_confounded=is_order_confounded(times("A"), times("B")),
-        diff_count=diff_count,
+        changed_variables=changed_variables,
         any_not_blinded=any(trial.sensory is not None and not trial.sensory["blinded"] for trial in included),
         omitted_trial_count=omitted,
         has_measurement_repeats=any(len(trial.tds_readings_pct) >= 2 for trial in included),

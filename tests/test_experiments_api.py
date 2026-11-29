@@ -97,6 +97,9 @@ def test_create_returns_plan_diff_and_derived_state(client):
     assert experiment["condition_diff"] == {
         "items": [{"path": "steps[1].kettle_temp_c", "a": 50.0, "b": 93.0}],
         "count": 1,
+        "variables": ["steps.kettle_temp_c"],
+        "variable_count": 1,
+        "structure_differs": False,
     }
     condition_a = experiment["conditions"][0]
     assert condition_a["label"] == "A"
@@ -448,3 +451,51 @@ def test_error_bodies_follow_the_documented_shape(client):
         assert isinstance(response.json()["detail"], str)
     assert invalid.status_code == 422
     assert {"loc", "msg", "type"} <= set(invalid.json()["detail"][0])
+
+
+# ---- plan diff: variables, not items (01b 7.5) ------------------------------
+
+
+def warning_codes(client, experiment_id):
+    response = client.get(f"/experiments/{experiment_id}/comparison")
+    assert response.status_code == 200
+    return [warning["code"] for warning in response.json()["warnings"]]
+
+
+def test_temperature_of_every_pour_is_one_variable(client):
+    all_pours_88 = [dict(step, kettle_temp_c=88) for step in steps(93)]
+    experiment = create_experiment(
+        client,
+        conditions=[
+            {"label": "A", "name": "93 C", "dose_g": 15, "grind_setting_value": 20, "steps": steps(93)},
+            {"label": "B", "name": "88 C", "dose_g": 15, "grind_setting_value": 20, "steps": all_pours_88},
+        ],
+    )
+
+    diff = experiment["condition_diff"]
+    assert diff["count"] == 3
+    assert (diff["variables"], diff["variable_count"], diff["structure_differs"]) == (["steps.kettle_temp_c"], 1, False)
+    assert "MULTIPLE_VARIABLES_CHANGED" not in warning_codes(client, experiment["id"])
+
+
+def test_inserted_step_is_a_structure_difference(client):
+    first, *rest = steps(93)
+    with_stir = [first, {"step_type": "agitate", "start_s": 30, "agitation_method": "stir"}, *rest]
+    experiment = create_experiment(
+        client,
+        conditions=[
+            {"label": "A", "name": "no stir", "dose_g": 15, "grind_setting_value": 20, "steps": steps(93)},
+            {"label": "B", "name": "stir", "dose_g": 15, "grind_setting_value": 20, "steps": with_stir},
+        ],
+    )
+
+    diff = experiment["condition_diff"]
+    assert diff["items"] == [{"path": "steps.structure", "a": "pour,pour,pour", "b": "pour,agitate,pour,pour"}]
+    assert (diff["variable_count"], diff["structure_differs"]) == (1, True)
+    codes = warning_codes(client, experiment["id"])
+    assert "PLAN_STRUCTURE_DIFFERS" in codes
+    assert "MULTIPLE_VARIABLES_CHANGED" not in codes
+
+    page = client.get(f"/pages/experiments/{experiment['id']}")
+    assert page.status_code == 200
+    assert "工程の構成: 注湯→注湯→注湯 → 注湯→攪拌→注湯→注湯" in page.text

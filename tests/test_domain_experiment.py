@@ -10,6 +10,7 @@ from app.domain.experiment import (
     NO_DIFFERENCE_IN_PLAN,
     NOT_BLINDED,
     ORDER_CONFOUNDED,
+    PLAN_STRUCTURE_DIFFERS,
     PLANNED_REACHED,
     RUNNING,
     ComparisonWarning,
@@ -93,7 +94,7 @@ def baseline_warning_inputs(**overrides):
     inputs = dict(
         n_by_condition={"A": 5, "B": 5},
         order_confounded=False,
-        diff_count=1,
+        changed_variables=("steps.kettle_temp_c",),
         any_not_blinded=False,
         omitted_trial_count=0,
         has_measurement_repeats=True,
@@ -112,7 +113,7 @@ def test_all_warnings_in_table_order():
         **baseline_warning_inputs(
             n_by_condition={"A": 3, "B": 5},
             order_confounded=True,
-            diff_count=2,
+            changed_variables=("dose_g", "steps.kettle_temp_c"),
             any_not_blinded=True,
             omitted_trial_count=2,
             has_measurement_repeats=False,
@@ -132,8 +133,27 @@ def test_all_warnings_in_table_order():
 
 
 def test_no_difference_in_plan_warning():
-    assert collect_warnings(**baseline_warning_inputs(diff_count=0)) == [
+    assert collect_warnings(**baseline_warning_inputs(changed_variables=())) == [
         ComparisonWarning(NO_DIFFERENCE_IN_PLAN)
+    ]
+
+
+def test_one_variable_changed_in_several_steps_is_not_multiple():
+    # The diff items of this plan are steps[1..3].kettle_temp_c; the warning
+    # receives the variables, not the items.
+    assert collect_warnings(**baseline_warning_inputs(changed_variables=("steps.kettle_temp_c",))) == []
+
+
+def test_structure_difference_alone_is_flagged_but_not_multiple():
+    assert collect_warnings(**baseline_warning_inputs(changed_variables=("steps.structure",))) == [
+        ComparisonWarning(PLAN_STRUCTURE_DIFFERS)
+    ]
+
+
+def test_structure_difference_with_another_variable_is_multiple():
+    assert collect_warnings(**baseline_warning_inputs(changed_variables=("dose_g", "steps.structure"))) == [
+        ComparisonWarning(MULTIPLE_VARIABLES_CHANGED),
+        ComparisonWarning(PLAN_STRUCTURE_DIFFERS),
     ]
 
 

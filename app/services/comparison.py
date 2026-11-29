@@ -4,6 +4,7 @@ from datetime import datetime
 
 from app.db import get_connection
 from app.domain.comparison import SENSORY_METRICS, TrialData, compare
+from app.domain.protocol import changed_variables
 from app.errors import NotFoundError
 from app.repositories import experiments as repository
 from app.schemas.comparison import (
@@ -51,7 +52,7 @@ def get(experiment_id: int, include_deviated: bool = False) -> ComparisonRead:
     ]
     result = compare(
         trials,
-        diff_count=len(diff),
+        changed_variables=changed_variables(diff),
         extraction_style=experiment["extraction_style"],
         include_deviated=include_deviated,
     )

@@ -5,6 +5,8 @@ See 01b section 5 (status, next condition) and 7.4 (warning codes).
 from dataclasses import dataclass
 from datetime import datetime
 
+from app.domain.protocol import STRUCTURE_PATH
+
 LABELS = ("A", "B")
 
 DRAFT = "DRAFT"
@@ -73,6 +75,7 @@ N_SMALL = "N_SMALL"
 ORDER_CONFOUNDED = "ORDER_CONFOUNDED"
 MULTIPLE_VARIABLES_CHANGED = "MULTIPLE_VARIABLES_CHANGED"
 NO_DIFFERENCE_IN_PLAN = "NO_DIFFERENCE_IN_PLAN"
+PLAN_STRUCTURE_DIFFERS = "PLAN_STRUCTURE_DIFFERS"
 NOT_BLINDED = "NOT_BLINDED"
 DEVIATED_OR_EXCLUDED = "DEVIATED_OR_EXCLUDED"
 MEASUREMENT_REPEATS_MISSING = "MEASUREMENT_REPEATS_MISSING"
@@ -89,7 +92,7 @@ def collect_warnings(
     *,
     n_by_condition: dict[str, int],
     order_confounded: bool,
-    diff_count: int,
+    changed_variables: tuple[str, ...],
     any_not_blinded: bool,
     omitted_trial_count: int,
     has_measurement_repeats: bool,
@@ -100,10 +103,14 @@ def collect_warnings(
         warnings.append(ComparisonWarning(N_SMALL))
     if order_confounded:
         warnings.append(ComparisonWarning(ORDER_CONFOUNDED))
-    if diff_count >= 2:
+    # Counted per variable, not per diff item: one variable changed in
+    # several steps is still a single-variable experiment (01b 7.5).
+    if len(changed_variables) >= 2:
         warnings.append(ComparisonWarning(MULTIPLE_VARIABLES_CHANGED))
-    if diff_count == 0:
+    if not changed_variables:
         warnings.append(ComparisonWarning(NO_DIFFERENCE_IN_PLAN))
+    if STRUCTURE_PATH in changed_variables:
+        warnings.append(ComparisonWarning(PLAN_STRUCTURE_DIFFERS))
     if any_not_blinded:
         warnings.append(ComparisonWarning(NOT_BLINDED))
     if omitted_trial_count > 0:

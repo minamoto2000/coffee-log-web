@@ -2,6 +2,7 @@
 {% block title %}{{ experiment.title }}{% endblock %}
 {% block content %}
 {% set diff_paths = experiment.condition_diff.items | map(attribute="path") | list %}
+{% macro step_sequence(value) %}{% for step_type in value.split(",") %}{{ step_type_labels[step_type] }}{% if not loop.last %}→{% endif %}{% endfor %}{% endmacro %}
 <h1>{{ experiment.title }}</h1>
 <p>状態：{{ status_labels[experiment.status] }}</p>
 
@@ -38,17 +39,25 @@
 </div>
 
 <div class="card">
-    <h2>A と B の差分（{{ experiment.condition_diff.count }} 項目）</h2>
-    {% if experiment.condition_diff.count == 0 %}
+    {% set diff = experiment.condition_diff %}
+    <h2>A と B の差分（変数 {{ diff.variable_count }} 種類・{{ diff.count }} 項目）</h2>
+    {% if diff.count == 0 %}
     <p class="error">2条件の計画に差分がありません。</p>
     {% else %}
     <ul>
-        {% for item in experiment.condition_diff.items %}
+        {% for item in diff.items %}
+        {% if item.path == "steps.structure" %}
+        <li>工程の構成: {{ step_sequence(item.a) }} → {{ step_sequence(item.b) }}</li>
+        {% else %}
         <li>{{ item.path }}: {{ item.a if item.a is not none else "—" }} → {{ item.b if item.b is not none else "—" }}</li>
+        {% endif %}
         {% endfor %}
     </ul>
-    {% if experiment.condition_diff.count >= 2 %}
-    <p class="error">差分が2項目以上あります。差がどの変更によるものかは分けられません。</p>
+    {% if diff.variable_count >= 2 %}
+    <p class="error">変えた変数が2種類以上あります。差がどの変更によるものかは分けられません。</p>
+    {% endif %}
+    {% if diff.structure_differs %}
+    <p class="error">工程の構成が違うため、工程ごとの差分は自動で比べていません。下の工程表を見比べてください。</p>
     {% endif %}
     {% endif %}
 </div>
