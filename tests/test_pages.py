@@ -103,6 +103,7 @@ def test_experiment_form_lists_active_equipment_and_parses(client, experiment, t
 
     assert "Home V60" in html
     assert "copy-a-to-b" in html
+    assert "注湯量 (g, この工程)" in html and "累計 (g)" in html
     assert_scripts_parse(html, tmp_path)
 
 
@@ -119,6 +120,9 @@ def test_experiment_detail_shows_diff_plan_and_trials(client, experiment, tmp_pa
     assert "次に淹れる条件：B" in html
     assert 'class="diff"' in html
     assert "回す" in html  # agitation method label
+    assert "+30.0 g" in html  # the pour shows its increment ...
+    assert "<td>250.0 g</td>" in html  # ... and the running total separately
+    assert "1:16.7" in html  # planned brew ratio, 250 g / 15 g
     assert "1.39" in html  # TDS mean of the trial
     assert "19.7" in html  # EY of the trial, 1 decimal
     assert "2026-11-05 08:30" in html  # local time

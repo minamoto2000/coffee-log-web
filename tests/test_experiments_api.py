@@ -104,6 +104,8 @@ def test_create_returns_plan_diff_and_derived_state(client):
     condition_a = experiment["conditions"][0]
     assert condition_a["label"] == "A"
     assert condition_a["planned_total_water_g"] == 250
+    assert condition_a["planned_brew_ratio"] == pytest.approx(250 / 15)
+    assert [step["cumulative_water_g"] for step in condition_a["steps"]] == [30, 130, 250]
     assert [step["seq"] for step in condition_a["steps"]] == [1, 2, 3]
     assert experiment["trials"] == []
 

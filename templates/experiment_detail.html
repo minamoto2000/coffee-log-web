@@ -69,11 +69,11 @@
         <dl>
             <dt>粉量</dt><dd class="{{ 'diff' if 'dose_g' in diff_paths }}">{{ condition.dose_g }} g</dd>
             <dt>挽き目</dt><dd class="{{ 'diff' if 'grind_setting_value' in diff_paths }}">{{ condition.grind_setting_value if condition.grind_setting_value is not none else "—" }}</dd>
-            <dt>計画総湯量</dt><dd>{{ condition.planned_total_water_g }} g</dd>
+            <dt>計画総湯量</dt><dd>{{ condition.planned_total_water_g }} g（比率 1:{{ condition.planned_brew_ratio | number(1) }}）</dd>
             {% if condition.note %}<dt>メモ</dt><dd>{{ condition.note }}</dd>{% endif %}
         </dl>
         <table>
-            <thead><tr><th>#</th><th>種類</th><th>開始</th><th>内容</th></tr></thead>
+            <thead><tr><th>#</th><th>種類</th><th>開始</th><th>内容（注湯量はこの工程の増分）</th><th>累計湯量</th></tr></thead>
             <tbody>
             {% for step in condition.steps %}
                 {% set prefix = "steps[" ~ step.seq ~ "]." %}
@@ -82,11 +82,12 @@
                     <td class="{{ 'diff' if prefix ~ 'step_type' in diff_paths }}">{{ step_type_labels[step.step_type] }}</td>
                     <td class="{{ 'diff' if prefix ~ 'start_s' in diff_paths or prefix ~ 'duration_s' in diff_paths }}">{{ step.start_s }} 秒{% if step.duration_s is not none %}（{{ step.duration_s }} 秒間）{% endif %}</td>
                     <td class="{{ 'diff' if prefix ~ 'water_g' in diff_paths or prefix ~ 'kettle_temp_c' in diff_paths or prefix ~ 'agitation_method' in diff_paths or prefix ~ 'label' in diff_paths }}">
-                        {% if step.step_type == "pour" %}{{ step.water_g }} g・{{ step.kettle_temp_c }} ℃
+                        {% if step.step_type == "pour" %}+{{ step.water_g }} g・{{ step.kettle_temp_c }} ℃
                         {% elif step.step_type == "agitate" %}{{ agitation_method_labels[step.agitation_method] }}
                         {% else %}{{ step.label }}{% endif %}
                         {% if step.note %}<span class="muted">（{{ step.note }}）</span>{% endif %}
                     </td>
+                    <td>{% if step.step_type == "pour" %}{{ step.cumulative_water_g }} g{% else %}—{% endif %}</td>
                 </tr>
             {% endfor %}
             </tbody>

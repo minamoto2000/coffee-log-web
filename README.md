@@ -63,7 +63,7 @@ erDiagram
 | --- | --- |
 | Experiment | 仮説と固定条件（豆・焙煎日・器具・抽出方式・水・TDS計測器）の単位 |
 | Condition | 比べる計画（粉量・挽き目・工程）。1実験にA・Bの2つ |
-| ProtocolStep | 計画工程の1操作（注湯・攪拌・その他） |
+| ProtocolStep | 計画工程の1操作（注湯・攪拌・その他）。注湯量 `water_g` はその工程で注ぐ量（増分）で、スケールの累計表示ではない |
 | Trial | 1回の抽出の事実（実測粉量・飲料重量・抽出時間・逸脱・除外） |
 | TdsReading | 同じ飲料を測った1回のTDS |
 | SensoryEvaluation | 総合点（1〜10）と属性の強さ（0〜5）、盲検の有無 |
@@ -73,6 +73,7 @@ erDiagram
 - **計画（Condition）と実行（Trial）を分ける。** 1杯ごとに全条件を保存する方式だと、「同じ条件の反復」がデータ上で定義できず、計画からの逸脱も検出できない。
 - **試行が付いた計画は変更不可（409）。** 過去の試行がどの計画で淹れられたかを失わないため。変更したい場合は新しい実験を作る。
 - **工程はJSON列ではなく正規化テーブルで持つ。** 工程の種類ごとの必須・禁止項目（注湯なら湯量と温度、攪拌なら方法）をDBのCHECKでも保証し、条件間の差分を工程単位で出すため。JSON列は実装が小さい反面、形式のずれをDBで止められない。
+- **注湯量は増分で持ち、累計は派生値として並べて見せる。** レシピは「120gまで注ぐ」のように累計で書かれることが多く、増分の欄に累計を入れる事故が起きやすい。保存は増分のまま（合計＝計画総湯量が一意に決まる）とし、入力画面と詳細画面で累計と比率（1:16.7など）を横に出して、取り違えに気づけるようにする。
 - **待機は工程の種類にしない。** 次の工程の開始時刻までの空白が待機であり、明示すると時刻の重なりや矛盾の検査が増える。
 - **温度は「ケトル温度」として記録する。** 制御できるのは注湯直前のケトル内の湯温で、粉と湯が接する温度（スラリー温度）ではない。
 - **1変数実験を支援するが強制しない。** 変更変数は本人が宣言し、アプリは計画の差分を自動算出する。変えた変数が2種類以上なら注意を出すが、保存は拒否しない。
@@ -136,7 +137,7 @@ PUT           DELETE /trials/{id}/sensory
 ### 主な応答の形
 
 - `GET /trials/{id}`：`measured`（`dose_g_actual`・`beverage_mass_g`・`brew_time_s`・`tds_readings`）と `derived`（`tds_mean_pct`・`tds_reading_sd_pct`・`ey_pct`・`days_since_roast`・`planned_total_water_g`）に分けて返す。`tds_readings` の各要素は `id` を持ち、`DELETE /tds-readings/{id}` で1件ずつ消せる
-- `GET /experiments/{id}`：`condition_diff` は差分の `items[{path, a, b}]` と項目数 `count`、変えた変数 `variables`（`steps[2].kettle_temp_c` は `steps.kettle_temp_c` に集約）と `variable_count`、工程の構成が違うかの `structure_differs` を持つ
+- `GET /experiments/{id}`：条件ごとに `planned_total_water_g`（計画総湯量）と `planned_brew_ratio`（計画総湯量 ÷ 計画粉量）、工程ごとに `cumulative_water_g`（その工程までの累計湯量）を派生値として返す。`condition_diff` は差分の `items[{path, a, b}]` と項目数 `count`、変えた変数 `variables`（`steps[2].kettle_temp_c` は `steps.kettle_temp_c` に集約）と `variable_count`、工程の構成が違うかの `structure_differs` を持つ
 - `GET /experiments/{id}/comparison`
   - `conditions[]`：条件ごとの `included_trial_count` と、指標ごとの `scale`（`ratio` / `ordinal`）・`n`・`values[{trial_id, trial_no, brewed_at, value}]`・`mean`・`sd`・`median`（偶数のときは中央2値の平均）・`median_low`・`median_high`（中央2値。奇数のときは `median` と同じ）・`min`・`max`
   - `tds_variability.{A,B}`：`measurement_sd`（`value`・`groups_used`（2回以上測った試行の数）・`degrees_of_freedom`）と `between_trial_sd`（`value`・`n`）

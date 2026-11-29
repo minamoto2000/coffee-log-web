@@ -153,3 +153,27 @@ def changed_variables(items: list[DiffItem]) -> tuple[str, ...]:
 
 def planned_total_water_g(steps: tuple[Step, ...] | list[Step]) -> float:
     return sum(step.water_g or 0 for step in steps if step.step_type == POUR)
+
+
+def cumulative_water_g(steps: tuple[Step, ...] | list[Step]) -> list[float]:
+    """Water poured up to and including each step.
+
+    water_g is the increment of one pour, not the reading the scale shows
+    afterwards; recipes are often written as running totals ("pour to
+    120 g"), so the running total is shown next to every step. Rounded to
+    the input precision (0.01 g) so that float sums print cleanly.
+    """
+    total = 0.0
+    running: list[float] = []
+    for step in steps:
+        if step.step_type == POUR:
+            total += step.water_g or 0
+        running.append(round(total, 2))
+    return running
+
+
+def brew_ratio(water_g: float, dose_g: float) -> float:
+    """Grams of water per gram of coffee (16.7 means 1:16.7)."""
+    if dose_g <= 0:
+        raise ValueError("dose_g must be positive")
+    return water_g / dose_g

@@ -47,17 +47,18 @@
         <label>メモ <input data-field="note"></label>
         <table class="steps-table">
             <thead>
-                <tr><th>種類</th><th>開始 (秒)</th><th>継続 (秒)</th><th>湯量 (g)</th><th>ケトル温度 (℃)</th><th>攪拌方法</th><th>操作名</th><th>メモ</th><th></th></tr>
+                <tr><th>種類</th><th>開始 (秒)</th><th>継続 (秒)</th><th>注湯量 (g, この工程)</th><th>累計 (g)</th><th>ケトル温度 (℃)</th><th>攪拌方法</th><th>操作名</th><th>メモ</th><th></th></tr>
             </thead>
             <tbody></tbody>
         </table>
+        <p class="muted" data-role="water-summary"></p>
         <div class="actions">
             <button type="button" data-action="add-step">工程を追加</button>
             {% if label == "A" %}<button type="button" id="copy-a-to-b">Aの計画をBへ複製</button>{% endif %}
         </div>
     </fieldset>
     {% endfor %}
-    <p class="muted">待機は工程にしません。次の工程の開始時刻までの空白が待機です。最初の注湯は0秒に置きます。</p>
+    <p class="muted">待機は工程にしません。次の工程の開始時刻までの空白が待機です。最初の注湯は0秒に置きます。注湯量はその工程で注ぐ量（増分）で、スケールの表示（累計）ではありません。累計は右の列に表示します。</p>
 
     <div class="card">
         <h2>A と B の差分</h2>
@@ -113,11 +114,16 @@ function stepRow(step = {}) {
         const value = step[element.dataset.field];
         if (value !== undefined && value !== null) element.value = value;
         tr.appendChild(cell(element));
+        if (element.dataset.field === "water_g") {
+            const cumulative = document.createElement("output");
+            cumulative.dataset.role = "cumulative";
+            tr.appendChild(cell(cumulative));
+        }
     });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "削除";
-    remove.addEventListener("click", () => { tr.remove(); renderDiff(); });
+    remove.addEventListener("click", () => { tr.remove(); refresh(); });
     tr.appendChild(cell(remove));
     tr.querySelector('[data-field="step_type"]').addEventListener("change", () => refreshRow(tr));
     refreshRow(tr);
@@ -167,6 +173,33 @@ function readCondition(label) {
 function setSteps(label, steps) {
     const body = document.querySelector(`#condition-${label} tbody`);
     body.replaceChildren(...steps.map((step) => stepRow(step)));
+}
+
+// Mirrors app.domain.protocol.cumulative_water_g and brew_ratio.
+function cumulativeWater(steps) {
+    let total = 0;
+    return steps.map((step) => {
+        if (step.step_type === "pour") total += step.water_g ?? 0;
+        return Math.round(total * 100) / 100;
+    });
+}
+
+function renderWater(label) {
+    const condition = readCondition(label);
+    const running = cumulativeWater(condition.steps);
+    const rows = document.querySelectorAll(`#condition-${label} tbody tr`);
+    rows.forEach((tr, index) => {
+        tr.querySelector('[data-role="cumulative"]').value = condition.steps[index].step_type === "pour" ? running[index] : "";
+    });
+    const total = running.length ? running[running.length - 1] : 0;
+    const ratio = condition.dose_g > 0 && total > 0 ? `・比率 1:${(total / condition.dose_g).toFixed(1)}` : "";
+    document.querySelector(`#condition-${label} [data-role="water-summary"]`).textContent = `計画総湯量 ${total} g${ratio}`;
+}
+
+function refresh() {
+    renderWater("A");
+    renderWater("B");
+    renderDiff();
 }
 
 // Mirrors app.domain.protocol.condition_diff and changed_variables (notes are not compared).
@@ -225,7 +258,7 @@ document.querySelectorAll('[data-action="add-step"]').forEach((button) => {
         const last = body.lastElementChild;
         const nextStart = last ? numberOrNull(last.querySelector('[data-field="start_s"]').value) ?? 0 : 0;
         body.appendChild(stepRow({step_type: "pour", start_s: nextStart}));
-        renderDiff();
+        refresh();
     });
 });
 
@@ -235,15 +268,15 @@ document.getElementById("copy-a-to-b").addEventListener("click", () => {
     bField("dose_g").value = a.dose_g ?? "";
     bField("grind_setting_value").value = a.grind_setting_value ?? "";
     setSteps("B", a.steps);
-    renderDiff();
+    refresh();
 });
 
 const form = document.getElementById("experiment-form");
-form.addEventListener("input", renderDiff);
-form.addEventListener("change", renderDiff);
+form.addEventListener("input", refresh);
+form.addEventListener("change", refresh);
 setSteps("A", [{step_type: "pour", start_s: 0}]);
 setSteps("B", [{step_type: "pour", start_s: 0}]);
-renderDiff();
+refresh();
 
 form.addEventListener("submit", async (event) => {
     event.preventDefault();

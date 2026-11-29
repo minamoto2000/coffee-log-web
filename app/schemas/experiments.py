@@ -197,6 +197,7 @@ class StepRead(BaseModel):
     agitation_method: AgitationMethod | None
     label: str | None
     note: str | None
+    cumulative_water_g: float  # derived: water poured up to and including this step
 
 
 class ConditionRead(TimestampsRead):
@@ -208,6 +209,7 @@ class ConditionRead(TimestampsRead):
     grind_setting_value: float | None
     note: str | None
     planned_total_water_g: float
+    planned_brew_ratio: float  # derived: planned total water / planned dose
     steps: list[StepRead]
 
 
