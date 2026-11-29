@@ -33,11 +33,17 @@ class MetricRead(BaseModel):
     max: float | None
 
 
+class DayRangeRead(BaseModel):
+    min: int
+    max: int
+
+
 class ConditionComparisonRead(BaseModel):
     label: ConditionLabel
     condition_id: int
     name: str
     included_trial_count: int
+    days_since_roast: DayRangeRead | None  # over the included trials; null without a roast date
     metrics: dict[str, MetricRead]
 
 
@@ -53,12 +59,16 @@ class SpreadRead(BaseModel):
 
 
 class TdsVariabilityRead(BaseModel):
-    measurement_sd: PooledSdRead  # repeated readings of the same beverage
+    measurement_sd: PooledSdRead  # repeated readings of the same beverage (one reading)
     between_trial_sd: SpreadRead  # spread of per-trial TDS means
+    # measurement error left in a per-trial mean: the measurement part of
+    # between_trial_sd, on the same scale; n = trials with at least one reading
+    trial_mean_measurement_sd: SpreadRead
 
 
 class WarningRead(BaseModel):
     code: str
+    level: Literal["validity", "premise"]
     count: int | None = None
 
 

@@ -16,7 +16,7 @@ from app.domain.experiment import (
     collect_warnings,
     is_order_confounded,
 )
-from app.domain.stats import PooledSd, Summary, pooled_sd, summarize
+from app.domain.stats import PooledSd, Summary, pooled_sd, summarize, trial_mean_measurement_sd
 from app.domain.trial import trial_measures
 
 ATTRIBUTES = ("acidity", "sweetness", "bitterness", "body", "aroma")
@@ -43,6 +43,7 @@ class TrialData:
     brew_time_s: int | None
     tds_readings_pct: tuple[float, ...]
     sensory: dict | None  # overall_score, the attributes and blinded
+    days_since_roast: int | None = None  # derived by the caller; None without a roast date
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,8 @@ class ConditionComparison:
     metrics: dict[str, MetricSummary]
     measurement_sd: PooledSd  # repeated readings of the same beverage
     between_trial_sd: Summary  # spread of per-trial TDS means
+    trial_mean_measurement_sd: float | None  # measurement error left in a per-trial mean
+    days_since_roast: tuple[int, int] | None  # (min, max) over the included trials
 
 
 @dataclass(frozen=True)
@@ -146,12 +149,19 @@ def _condition(trials: list[TrialData], label: str) -> ConditionComparison:
             if value[name] is not None
         ]
         metrics[name] = MetricSummary(values=values, summary=summarize([item.value for item in values]))
+    measurement_sd = pooled_sd([list(trial.tds_readings_pct) for trial in trials])
+    days = [trial.days_since_roast for trial in trials if trial.days_since_roast is not None]
     return ConditionComparison(
         label=label,
         included_trial_count=len(trials),
         metrics=metrics,
-        measurement_sd=pooled_sd([list(trial.tds_readings_pct) for trial in trials]),
+        measurement_sd=measurement_sd,
         between_trial_sd=metrics["tds_pct"].summary,
+        # Same trials as between_trial_sd: those with at least one reading.
+        trial_mean_measurement_sd=trial_mean_measurement_sd(
+            measurement_sd.value, [len(trial.tds_readings_pct) for trial in trials]
+        ),
+        days_since_roast=(min(days), max(days)) if days else None,
     )
 
 

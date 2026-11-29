@@ -12,6 +12,7 @@
         <label>仮説 <textarea name="hypothesis" required placeholder="例：蒸らしを50℃にするとTDSとEYが下がる"></textarea></label>
         <label>変更する変数 <input name="changed_variable" required placeholder="例：1投目のケトル温度"></label>
         <label>予定反復数（条件ごと） <input name="planned_trials_per_condition" type="number" min="1" max="20" value="3" required></label>
+        <p class="muted" id="n-small-hint" data-threshold="{{ n_small_threshold }}">条件ごとに{{ n_small_threshold }}杯未満の計画では、比較画面に「試行が{{ n_small_threshold }}杯未満」の注意（データの前提）が常に出ます。</p>
     </fieldset>
     <fieldset>
         <legend>固定条件（試行を記録した後は変更できない）</legend>
@@ -272,6 +273,13 @@ document.getElementById("copy-a-to-b").addEventListener("click", () => {
 });
 
 const form = document.getElementById("experiment-form");
+const nSmallHint = document.getElementById("n-small-hint");
+function refreshPlanHint() {
+    const planned = Number(form.elements.planned_trials_per_condition.value);
+    nSmallHint.hidden = !(planned > 0 && planned < Number(nSmallHint.dataset.threshold));
+}
+form.elements.planned_trials_per_condition.addEventListener("input", refreshPlanHint);
+refreshPlanHint();
 form.addEventListener("input", refresh);
 form.addEventListener("change", refresh);
 setSteps("A", [{step_type: "pour", start_s: 0}]);

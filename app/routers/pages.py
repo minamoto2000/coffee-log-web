@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request
 
+from app.domain.experiment import N_SMALL_THRESHOLD
 from app.presentation import (
     AGITATION_METHOD_LABELS,
     EXTRACTION_STYLE_LABELS,
@@ -67,6 +68,7 @@ def new_experiment_page(request: Request):
         request=request,
         name="experiment_form.html",
         context={
+            "n_small_threshold": N_SMALL_THRESHOLD,
             "equipment_sets": equipment_set_service.list_active(),
             "extraction_style_labels": EXTRACTION_STYLE_LABELS,
             "step_type_labels": STEP_TYPE_LABELS,

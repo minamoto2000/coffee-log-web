@@ -2,6 +2,9 @@ from datetime import datetime, timedelta, timezone
 
 from app.domain.experiment import (
     DEVIATED_OR_EXCLUDED,
+    PREMISE,
+    VALIDITY,
+    WARNING_LEVELS,
     DRAFT,
     EY_METHOD_ASSUMPTION,
     MEASUREMENT_REPEATS_MISSING,
@@ -161,3 +164,37 @@ def test_missing_condition_counts_as_small():
     assert ComparisonWarning(N_SMALL) in collect_warnings(
         **baseline_warning_inputs(n_by_condition={"A": 5})
     )
+
+
+# ---- warning levels ---------------------------------------------------------
+
+ALL_CODES = (
+    N_SMALL,
+    ORDER_CONFOUNDED,
+    MULTIPLE_VARIABLES_CHANGED,
+    NO_DIFFERENCE_IN_PLAN,
+    PLAN_STRUCTURE_DIFFERS,
+    NOT_BLINDED,
+    DEVIATED_OR_EXCLUDED,
+    MEASUREMENT_REPEATS_MISSING,
+    EY_METHOD_ASSUMPTION,
+)
+
+
+def test_every_warning_code_has_a_level():
+    assert set(WARNING_LEVELS) == set(ALL_CODES)
+    assert set(WARNING_LEVELS.values()) == {VALIDITY, PREMISE}
+
+
+def test_validity_warnings_are_the_ones_that_question_the_comparison():
+    assert {code for code, level in WARNING_LEVELS.items() if level == VALIDITY} == {
+        ORDER_CONFOUNDED,
+        MULTIPLE_VARIABLES_CHANGED,
+        NO_DIFFERENCE_IN_PLAN,
+        PLAN_STRUCTURE_DIFFERS,
+    }
+
+
+def test_warning_level_follows_its_code():
+    assert ComparisonWarning(N_SMALL).level == PREMISE
+    assert ComparisonWarning(ORDER_CONFOUNDED).level == VALIDITY

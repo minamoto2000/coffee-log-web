@@ -25,7 +25,7 @@ T0 = datetime(2026, 11, 5, 8, 0, tzinfo=timezone.utc)
 
 
 def trial(label, trial_id, hour, readings, beverage, *, overall=7, acidity=3, blinded=True,
-          followed_plan=True, excluded=False, brew_time=200):
+          followed_plan=True, excluded=False, brew_time=200, days_since_roast=None):
     return TrialData(
         condition_label=label,
         trial_id=trial_id,
@@ -39,6 +39,7 @@ def trial(label, trial_id, hour, readings, beverage, *, overall=7, acidity=3, bl
         tds_readings_pct=tuple(readings),
         sensory={"overall_score": overall, "acidity": acidity, "sweetness": None, "bitterness": None,
                  "body": None, "aroma": None, "blinded": blinded},
+        days_since_roast=days_since_roast,
     )
 
 
@@ -193,3 +194,54 @@ def test_even_number_of_ordinal_scores_keeps_both_middle_values():
 
     assert summary.median == 7  # averaged midpoint: not a score anyone gave
     assert (summary.median_low, summary.median_high) == (6, 8)
+
+
+# ---- TDS variability on one scale, days since roast ------------------------
+
+
+def test_trial_mean_measurement_sd_is_on_the_scale_of_the_between_trial_sd():
+    result = compare(acceptance_trials(), changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
+
+    for label in ("A", "B"):
+        condition = result.conditions[label]
+        # Every trial was read twice: the per-trial mean keeps 1/sqrt(2) of
+        # the single-reading SD.
+        assert condition.trial_mean_measurement_sd == pytest.approx(condition.measurement_sd.value / math.sqrt(2))
+
+
+def test_trial_mean_measurement_sd_counts_single_reading_trials_with_k_1():
+    trials = [
+        trial("A", 1, 0, [1.30, 1.34], 212),
+        trial("B", 2, 1, [1.40], 210),
+        trial("A", 3, 2, [1.32], 213),
+        trial("B", 4, 3, [1.42, 1.42], 211),
+    ]
+
+    a = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation").conditions["A"]
+
+    # s_m comes from trial 1 only: two readings 0.04 apart -> 0.04 / sqrt(2).
+    # Trials 1 and 3 have k = 2 and 1.
+    s_m = 0.04 / math.sqrt(2)
+    assert a.measurement_sd.value == pytest.approx(s_m)
+    assert a.trial_mean_measurement_sd == pytest.approx(s_m * math.sqrt((1 / 2 + 1) / 2))
+    assert a.between_trial_sd.n == 2
+
+
+def test_days_since_roast_range_over_included_trials():
+    trials = [
+        trial("A", 1, 0, [1.30], 212, days_since_roast=7),
+        trial("B", 2, 1, [1.40], 210, days_since_roast=7),
+        trial("A", 3, 2, [1.32], 213, days_since_roast=9),
+        trial("B", 4, 3, [1.42], 211, days_since_roast=12, excluded=True),
+    ]
+
+    result = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
+
+    assert result.conditions["A"].days_since_roast == (7, 9)
+    assert result.conditions["B"].days_since_roast == (7, 7)  # the excluded trial does not count
+
+
+def test_days_since_roast_is_none_without_a_roast_date():
+    result = compare(acceptance_trials(), changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
+
+    assert result.conditions["A"].days_since_roast is None

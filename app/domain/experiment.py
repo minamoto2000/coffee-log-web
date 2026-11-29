@@ -82,10 +82,32 @@ MEASUREMENT_REPEATS_MISSING = "MEASUREMENT_REPEATS_MISSING"
 EY_METHOD_ASSUMPTION = "EY_METHOD_ASSUMPTION"
 
 
+# Two levels, so that the warnings that question the comparison itself are not
+# buried under the ones that are on for almost every single-user experiment.
+VALIDITY = "validity"  # the A/B difference may not be attributable to the change
+PREMISE = "premise"  # standing limits of the data; read the numbers with them in mind
+
+WARNING_LEVELS = {
+    N_SMALL: PREMISE,
+    ORDER_CONFOUNDED: VALIDITY,
+    MULTIPLE_VARIABLES_CHANGED: VALIDITY,
+    NO_DIFFERENCE_IN_PLAN: VALIDITY,
+    PLAN_STRUCTURE_DIFFERS: VALIDITY,
+    NOT_BLINDED: PREMISE,
+    DEVIATED_OR_EXCLUDED: PREMISE,
+    MEASUREMENT_REPEATS_MISSING: PREMISE,
+    EY_METHOD_ASSUMPTION: PREMISE,
+}
+
+
 @dataclass(frozen=True)
 class ComparisonWarning:
     code: str
     count: int | None = None
+
+    @property
+    def level(self) -> str:
+        return WARNING_LEVELS[self.code]
 
 
 def collect_warnings(

@@ -57,3 +57,25 @@ def pooled_sd(groups: list[list[float]]) -> PooledSd:
         groups_used=len(usable),
         degrees_of_freedom=degrees_of_freedom,
     )
+
+
+def trial_mean_measurement_sd(measurement_sd: float | None, reading_counts: list[int]) -> float | None:
+    """Measurement error left in a per-trial TDS mean, on the scale of the
+    between-trial SD.
+
+    measurement_sd is the SD of a single reading. A mean of k readings keeps
+    s_m^2 / k of measurement variance, so comparing the between-trial SD
+    with s_m itself overstates the measurement part by sqrt(k). Averaged
+    over the trials, which may have different k:
+
+        s_m * sqrt( mean(1 / k_i) )
+
+    Assumes the measurement SD is the same for every trial, including trials
+    with a single reading. Trials without readings are ignored. Not
+    subtracted from the between-trial SD: with a handful of trials the
+    difference of two variance estimates is unstable and often clips to 0.
+    """
+    counts = [k for k in reading_counts if k >= 1]
+    if measurement_sd is None or not counts:
+        return None
+    return measurement_sd * math.sqrt(sum(1 / k for k in counts) / len(counts))

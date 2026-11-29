@@ -1,15 +1,18 @@
 """Assemble the condition comparison from stored trials (01b 7.4)."""
 from contextlib import closing
-from datetime import datetime
+from datetime import date, datetime
 
+from app.config import APP_TIMEZONE
 from app.db import get_connection
 from app.domain.comparison import METRIC_SCALES, SENSORY_METRICS, TrialData, compare
 from app.domain.protocol import changed_variables
+from app.domain.trial import days_since_roast
 from app.errors import NotFoundError
 from app.repositories import experiments as repository
 from app.schemas.comparison import (
     ComparisonRead,
     ConditionComparisonRead,
+    DayRangeRead,
     DifferenceRead,
     MetricRead,
     MetricValueRead,
@@ -34,6 +37,7 @@ def get(experiment_id: int, include_deviated: bool = False) -> ComparisonRead:
         sensory = repository.sensory_by_trial(conn, trial_ids)
         diff = plan_diff(conn, experiment_id)
 
+    roast_date = date.fromisoformat(experiment["roast_date"]) if experiment["roast_date"] else None
     trials = [
         TrialData(
             condition_label=row["condition_label"],
@@ -47,6 +51,7 @@ def get(experiment_id: int, include_deviated: bool = False) -> ComparisonRead:
             brew_time_s=row["brew_time_s"],
             tds_readings_pct=tuple(readings[row["id"]]),
             sensory=_sensory(sensory.get(row["id"])),
+            days_since_roast=days_since_roast(roast_date, datetime.fromisoformat(row["brewed_at"]), APP_TIMEZONE),
         )
         for row in rows
     ]
@@ -66,6 +71,11 @@ def get(experiment_id: int, include_deviated: bool = False) -> ComparisonRead:
                 condition_id=conditions[label]["id"],
                 name=conditions[label]["name"],
                 included_trial_count=condition.included_trial_count,
+                days_since_roast=(
+                    DayRangeRead(min=condition.days_since_roast[0], max=condition.days_since_roast[1])
+                    if condition.days_since_roast
+                    else None
+                ),
                 metrics={
                     name: MetricRead(
                         scale=METRIC_SCALES[name],
@@ -88,11 +98,16 @@ def get(experiment_id: int, include_deviated: bool = False) -> ComparisonRead:
             label: TdsVariabilityRead(
                 measurement_sd=PooledSdRead(**vars(condition.measurement_sd)),
                 between_trial_sd=SpreadRead(value=condition.between_trial_sd.sd, n=condition.between_trial_sd.n),
+                trial_mean_measurement_sd=SpreadRead(
+                    value=condition.trial_mean_measurement_sd, n=condition.between_trial_sd.n
+                ),
             )
             for label, condition in result.conditions.items()
         },
         differences={name: DifferenceRead(mean_b_minus_a=value) for name, value in result.differences.items()},
-        warnings=[WarningRead(code=warning.code, count=warning.count) for warning in result.warnings],
+        warnings=[
+            WarningRead(code=warning.code, level=warning.level, count=warning.count) for warning in result.warnings
+        ],
     )
 
 
