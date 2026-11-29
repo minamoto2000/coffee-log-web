@@ -6,8 +6,10 @@ from app.domain.protocol import (
     STRUCTURE_PATH,
     DiffItem,
     Step,
+    brew_ratio,
     changed_variables,
     condition_diff,
+    cumulative_water_g,
     planned_total_water_g,
     validate_steps,
 )
@@ -214,3 +216,27 @@ def test_planned_total_water_counts_only_pours():
     steps = bloom_50c_plan() + [Step("agitate", 160, agitation_method="stir")]
 
     assert planned_total_water_g(steps) == 250
+
+
+# ---- water: increments and running totals ----------------------------------
+
+
+def test_cumulative_water_is_the_running_total_of_pour_increments():
+    steps = [pour(0, 30, 50), Step("agitate", 10, agitation_method="swirl"), pour(120, 100), pour(150, 120)]
+
+    # The agitate step adds nothing; water_g is an increment, not a scale reading.
+    assert cumulative_water_g(steps) == [30, 30, 130, 250]
+    assert cumulative_water_g(steps)[-1] == planned_total_water_g(steps)
+
+
+def test_cumulative_water_is_rounded_to_the_input_precision():
+    assert cumulative_water_g([pour(0, 33.33), pour(30, 33.33), pour(60, 33.33)]) == [33.33, 66.66, 99.99]
+
+
+def test_brew_ratio_is_water_per_gram_of_coffee():
+    assert brew_ratio(250, 15) == pytest.approx(16.667, abs=1e-3)
+
+
+def test_brew_ratio_rejects_non_positive_dose():
+    with pytest.raises(ValueError):
+        brew_ratio(250, 0)

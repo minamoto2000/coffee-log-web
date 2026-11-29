@@ -9,8 +9,10 @@ from app.domain.protocol import (
     STRUCTURE_PATH,
     ConditionPlan,
     Step,
+    brew_ratio,
     changed_variables,
     condition_diff,
+    cumulative_water_g,
     planned_total_water_g,
 )
 from app.domain.trial import trial_measures
@@ -207,13 +209,25 @@ def _read(conn: sqlite3.Connection, experiment_id: int) -> ExperimentRead:
     )
 
 
+STEP_DERIVED_FIELDS = ("cumulative_water_g",)
+
+
 def _condition_read(conn: sqlite3.Connection, row: sqlite3.Row) -> ConditionRead:
-    steps = [StepRead(**{key: step[key] for key in StepRead.model_fields}) for step in repository.list_steps(conn, row["id"])]
+    rows = repository.list_steps(conn, row["id"])
+    plan_steps = [Step(step["step_type"], step["start_s"], water_g=step["water_g"]) for step in rows]
+    running = cumulative_water_g(plan_steps)
+    steps = [
+        StepRead(
+            **{key: step[key] for key in StepRead.model_fields if key not in STEP_DERIVED_FIELDS},
+            cumulative_water_g=water,
+        )
+        for step, water in zip(rows, running)
+    ]
+    total = planned_total_water_g(plan_steps)
     return ConditionRead(
         **dict(row),
-        planned_total_water_g=planned_total_water_g(
-            [Step(step.step_type, step.start_s, water_g=step.water_g) for step in steps]
-        ),
+        planned_total_water_g=total,
+        planned_brew_ratio=brew_ratio(total, row["dose_g"]),
         steps=steps,
     )
 
