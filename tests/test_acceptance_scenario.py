@@ -118,6 +118,11 @@ def test_bloom_temperature_experiment_end_to_end(client):
 
     assert a["metrics"]["overall_score"]["median"] == 6
     assert b["metrics"]["overall_score"]["median"] == 7
+    assert (a["metrics"]["overall_score"]["median_low"], a["metrics"]["overall_score"]["median_high"]) == (6, 6)
+    assert a["metrics"]["overall_score"]["scale"] == "ordinal"
+    assert a["metrics"]["tds_pct"]["scale"] == "ratio"
+    # Ordinal scores have no B - A difference (01b 6.7).
+    assert set(body["differences"]) == {"tds_pct", "ey_pct", "beverage_mass_g", "brew_time_s"}
     assert b["metrics"]["acidity"]["max"] == 4
 
     for label in ("A", "B"):

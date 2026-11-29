@@ -153,6 +153,7 @@ def test_comparison_page_shows_values_spread_and_warnings(client, experiment):
     assert "1.390" in html  # mean TDS of A with one more decimal
     assert "測定のばらつき" in html
     assert "効果あり" in html and "判定はしません" in html
+    assert "—（順序尺度）" in html  # no mean difference for the overall score
 
 
 def test_comparison_page_can_include_deviated_trials(client, experiment):

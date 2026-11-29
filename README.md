@@ -96,6 +96,7 @@ EYの式は粉に残った液を数えないため、透過式の近似です。
 
 - 指標：TDS、EY、飲料重量、抽出時間、総合点、5属性
 - 条件ごとに全値（抽出順）・n・平均・標本SD（n<2はnull）・中央値・最小・最大と、B−Aの平均差
+- **官能評価（総合点・5属性）は順序尺度として扱う。** 点の間隔が等しいとは限らないため、B−Aの平均差は出さない（中央値どうしの差も同じ仮定を含むため出さない）。杯数が偶数のときの中央値は、中央の2つの値の平均ではなく「6〜7」のように2つの値で示す。平均・SDは参考値として残す
 - **TDSのばらつきを2種類に分ける。** 同じ飲料の反復測定のばらつき（試行内分散を自由度で重み付けしたプールSD）と、試行ごとのTDS平均のばらつき。前者が後者と同程度なら、杯ごとの違いは測定誤差と区別できない
 - 除外した試行は常に数えない。逸脱した試行は `include_deviated=true` のときだけ数える
 - **「有意」「効果あり」などの判定は出さない。** 1条件数杯では標準偏差の推定が不安定で、検定の前提も確かめにくい。数値と注意コードを並べ、解釈は利用者に委ねる
@@ -137,9 +138,9 @@ PUT           DELETE /trials/{id}/sensory
 - `GET /trials/{id}`：`measured`（`dose_g_actual`・`beverage_mass_g`・`brew_time_s`・`tds_readings`）と `derived`（`tds_mean_pct`・`tds_reading_sd_pct`・`ey_pct`・`days_since_roast`・`planned_total_water_g`）に分けて返す。`tds_readings` の各要素は `id` を持ち、`DELETE /tds-readings/{id}` で1件ずつ消せる
 - `GET /experiments/{id}`：`condition_diff` は差分の `items[{path, a, b}]` と項目数 `count`、変えた変数 `variables`（`steps[2].kettle_temp_c` は `steps.kettle_temp_c` に集約）と `variable_count`、工程の構成が違うかの `structure_differs` を持つ
 - `GET /experiments/{id}/comparison`
-  - `conditions[]`：条件ごとの `included_trial_count` と、指標ごとの `n`・`values[{trial_id, trial_no, brewed_at, value}]`・`mean`・`sd`・`median`・`min`・`max`
+  - `conditions[]`：条件ごとの `included_trial_count` と、指標ごとの `scale`（`ratio` / `ordinal`）・`n`・`values[{trial_id, trial_no, brewed_at, value}]`・`mean`・`sd`・`median`（偶数のときは中央2値の平均）・`median_low`・`median_high`（中央2値。奇数のときは `median` と同じ）・`min`・`max`
   - `tds_variability.{A,B}`：`measurement_sd`（`value`・`groups_used`（2回以上測った試行の数）・`degrees_of_freedom`）と `between_trial_sd`（`value`・`n`）
-  - `differences.{指標}.mean_b_minus_a`：B−Aの平均差。どちらかに値がなければ `null`
+  - `differences.{指標}.mean_b_minus_a`：B−Aの平均差。比率尺度の指標（TDS・EY・飲料重量・抽出時間）だけが持ち、官能評価の指標はキーごと含まない。どちらかに値がなければ `null`
   - `warnings[]`：`{code, count}`（`count` は `DEVIATED_OR_EXCLUDED` だけが持つ）
 - エラー：本文は常に `{"detail": ...}`。422の `detail` は `loc`・`msg`・`type` を持つ要素の配列（入力の検証とPATCHをmergeした後の検証で同じ形）、400・404・409の `detail` は理由の文字列
 

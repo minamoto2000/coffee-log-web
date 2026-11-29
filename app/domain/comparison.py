@@ -2,6 +2,10 @@
 
 Descriptive only: values, n, mean, SD, median, range, the B - A mean
 difference and warning codes. No test statistic and no "effect" verdict.
+
+Sensory scores are ordinal (01b 6.7): their steps are not assumed to be
+equal, so no difference between conditions is computed for them. Their
+median is read as median_low / median_high, not as an averaged midpoint.
 """
 from dataclasses import dataclass
 from datetime import datetime
@@ -17,7 +21,13 @@ from app.domain.trial import trial_measures
 
 ATTRIBUTES = ("acidity", "sweetness", "bitterness", "body", "aroma")
 SENSORY_METRICS = ("overall_score", *ATTRIBUTES)
-METRICS = ("tds_pct", "ey_pct", "beverage_mass_g", "brew_time_s", *SENSORY_METRICS)
+RATIO_METRICS = ("tds_pct", "ey_pct", "beverage_mass_g", "brew_time_s")
+ORDINAL_METRICS = SENSORY_METRICS
+METRICS = (*RATIO_METRICS, *ORDINAL_METRICS)
+
+RATIO = "ratio"
+ORDINAL = "ordinal"
+METRIC_SCALES = {**dict.fromkeys(RATIO_METRICS, RATIO), **dict.fromkeys(ORDINAL_METRICS, ORDINAL)}
 
 
 @dataclass(frozen=True)
@@ -62,7 +72,7 @@ class ConditionComparison:
 class Comparison:
     include_deviated: bool
     conditions: dict[str, ConditionComparison]
-    differences: dict[str, float | None]
+    differences: dict[str, float | None]  # ratio metrics only
     omitted_trial_count: int
     warnings: list[ComparisonWarning]
 
@@ -101,7 +111,7 @@ def compare(
     }
     differences = {
         name: _mean_difference(conditions["A"].metrics[name].summary, conditions["B"].metrics[name].summary)
-        for name in METRICS
+        for name in RATIO_METRICS
     }
 
     def times(label: str) -> list[datetime]:
