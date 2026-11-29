@@ -1,7 +1,7 @@
 """Descriptive statistics used by trial-derived values and comparisons (01b 7.3, 7.4)."""
 import math
 from dataclasses import dataclass
-from statistics import mean, median, stdev
+from statistics import mean, median, median_high, median_low, stdev
 
 
 @dataclass(frozen=True)
@@ -9,19 +9,23 @@ class Summary:
     n: int
     mean: float | None
     sd: float | None  # sample SD (n - 1); None when n < 2
-    median: float | None
+    median: float | None  # with an even n, the mean of the two middle values
+    median_low: float | None  # the lower / upper of the two middle values;
+    median_high: float | None  # equal to median when n is odd
     min: float | None
     max: float | None
 
 
 def summarize(values: list[float]) -> Summary:
     if not values:
-        return Summary(n=0, mean=None, sd=None, median=None, min=None, max=None)
+        return Summary(n=0, mean=None, sd=None, median=None, median_low=None, median_high=None, min=None, max=None)
     return Summary(
         n=len(values),
         mean=mean(values),
         sd=stdev(values) if len(values) >= 2 else None,
         median=median(values),
+        median_low=median_low(values),
+        median_high=median_high(values),
         min=min(values),
         max=max(values),
     )

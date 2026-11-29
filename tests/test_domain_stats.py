@@ -10,6 +10,7 @@ def test_summarize_empty_returns_all_none():
 
     assert summary.n == 0
     assert (summary.mean, summary.sd, summary.median, summary.min, summary.max) == (None,) * 5
+    assert (summary.median_low, summary.median_high) == (None, None)
 
 
 def test_summarize_single_value_has_no_sd():
@@ -28,7 +29,15 @@ def test_summarize_uses_sample_sd_and_median():
     assert summary.mean == 2
     assert summary.sd == pytest.approx(1.0)  # sample SD (n - 1), not population
     assert summary.median == 2
+    assert (summary.median_low, summary.median_high) == (2, 2)  # odd n: one middle value
     assert (summary.min, summary.max) == (1, 3)
+
+
+def test_summarize_even_n_reports_both_middle_values():
+    summary = summarize([9, 6, 8, 7])
+
+    assert summary.median == 7.5
+    assert (summary.median_low, summary.median_high) == (7, 8)
 
 
 def test_summarize_two_tds_readings():

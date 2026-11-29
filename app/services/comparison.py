@@ -3,7 +3,7 @@ from contextlib import closing
 from datetime import datetime
 
 from app.db import get_connection
-from app.domain.comparison import SENSORY_METRICS, TrialData, compare
+from app.domain.comparison import METRIC_SCALES, SENSORY_METRICS, TrialData, compare
 from app.domain.protocol import changed_variables
 from app.errors import NotFoundError
 from app.repositories import experiments as repository
@@ -68,11 +68,14 @@ def get(experiment_id: int, include_deviated: bool = False) -> ComparisonRead:
                 included_trial_count=condition.included_trial_count,
                 metrics={
                     name: MetricRead(
+                        scale=METRIC_SCALES[name],
                         n=metric.summary.n,
                         values=[MetricValueRead(**vars(value)) for value in metric.values],
                         mean=metric.summary.mean,
                         sd=metric.summary.sd,
                         median=metric.summary.median,
+                        median_low=metric.summary.median_low,
+                        median_high=metric.summary.median_high,
                         min=metric.summary.min,
                         max=metric.summary.max,
                     )

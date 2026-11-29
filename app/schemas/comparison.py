@@ -1,5 +1,6 @@
 """Response schema of GET /experiments/{id}/comparison (01b 7.4)."""
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, field_validator
 
@@ -20,11 +21,14 @@ class MetricValueRead(BaseModel):
 
 
 class MetricRead(BaseModel):
+    scale: Literal["ratio", "ordinal"]  # ordinal: mean and sd are for reference only
     n: int
     values: list[MetricValueRead]
     mean: float | None
     sd: float | None
-    median: float | None
+    median: float | None  # with an even n, the mean of the two middle values
+    median_low: float | None
+    median_high: float | None
     min: float | None
     max: float | None
 
@@ -67,5 +71,5 @@ class ComparisonRead(BaseModel):
     include_deviated: bool
     conditions: list[ConditionComparisonRead]
     tds_variability: dict[ConditionLabel, TdsVariabilityRead]
-    differences: dict[str, DifferenceRead]
+    differences: dict[str, DifferenceRead]  # ratio-scale metrics only
     warnings: list[WarningRead]

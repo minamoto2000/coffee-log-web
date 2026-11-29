@@ -1,10 +1,16 @@
 {% extends "base.html" %}
 {% block title %}条件比較：{{ experiment.title }}{% endblock %}
 {% block content %}
+{#- Ordinal scores are not averaged into a midpoint: an even n shows the two middle values. -#}
+{% macro median(m, digits, sd) -%}
+{%- if m.scale == "ordinal" -%}
+{%- if m.median_low == m.median_high %}{{ m.median_low | number(digits) }}{% else %}{{ m.median_low | number(digits) }}〜{{ m.median_high | number(digits) }}{% endif -%}
+{%- else %}{{ m.median | number(sd) }}{% endif -%}
+{%- endmacro %}
 {% macro stats(m, digits) -%}
 {%- set sd = digits + 1 -%}
 {%- if m.n == 0 %}<td>0</td><td>—</td><td>—</td>
-{%- else %}<td>{{ m.n }}</td><td>{{ m.mean | number(sd) }}{% if m.sd is not none %} ± {{ m.sd | number(sd) }}{% endif %}</td><td>{{ m.median | number(sd) }} [{{ m.min | number(digits) }}〜{{ m.max | number(digits) }}]</td>
+{%- else %}<td>{{ m.n }}</td><td{% if m.scale == "ordinal" %} class="muted"{% endif %}>{{ m.mean | number(sd) }}{% if m.sd is not none %} ± {{ m.sd | number(sd) }}{% endif %}</td><td>{{ median(m, digits, sd) }} [{{ m.min | number(digits) }}〜{{ m.max | number(digits) }}]</td>
 {%- endif %}
 {%- endmacro %}
 {% set a = comparison.conditions[0] %}
@@ -48,14 +54,18 @@
                 <th>{{ label }}</th>
                 {{ stats(a.metrics[name], digits) }}
                 {{ stats(b.metrics[name], digits) }}
+                {% if name in comparison.differences %}
                 <td>{{ comparison.differences[name].mean_b_minus_a | number(digits + 1) }}</td>
+                {% else %}
+                <td class="muted">—（順序尺度）</td>
+                {% endif %}
             </tr>
         {% else %}
             <tr><td colspan="8">比較できる試行がありません。</td></tr>
         {% endfor %}
         </tbody>
     </table>
-    <p class="muted">どちらの条件にも記録がない指標は表示しません。SDは標本標準偏差（n−1）で、1杯だけの条件では出しません。官能評価は順序尺度のため、平均・SDは参考値として中央値と範囲を優先して読みます。</p>
+    <p class="muted">どちらの条件にも記録がない指標は表示しません。SDは標本標準偏差（n−1）で、1杯だけの条件では出しません。官能評価は順序尺度（点の間隔が等しいとは限らない）のため、平均差は出しません。平均・SDは参考値で、中央値と範囲を優先して読みます。杯数が偶数のときの中央値は、中央の2つの値を「6〜7」のように示します。</p>
 </div>
 
 <div class="card">

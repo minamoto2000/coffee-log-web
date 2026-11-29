@@ -4,7 +4,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.domain.comparison import METRICS, TrialData, compare
+from app.domain.comparison import (
+    METRIC_SCALES,
+    METRICS,
+    ORDINAL_METRICS,
+    RATIO_METRICS,
+    TrialData,
+    compare,
+)
 from app.domain.experiment import (
     DEVIATED_OR_EXCLUDED,
     MEASUREMENT_REPEATS_MISSING,
@@ -81,16 +88,14 @@ def test_acceptance_scenario_ey_and_sensory():
     assert result.differences["ey_pct"] == pytest.approx(sum(b_ey) / 3 - sum(a_ey) / 3)
     assert a.metrics["overall_score"].summary.median == 6
     assert b.metrics["overall_score"].summary.median == 7
-    assert result.differences["overall_score"] == pytest.approx(22 / 3 - 19 / 3)
     assert a.metrics["sweetness"].summary.n == 0
-    assert result.differences["sweetness"] is None
 
 
 def test_acceptance_scenario_warns_only_about_small_n():
     result = compare(acceptance_trials(), changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
 
     assert result.warnings == [ComparisonWarning(N_SMALL)]
-    assert set(result.differences) == set(METRICS)
+    assert set(result.differences) == set(RATIO_METRICS)
 
 
 def test_values_are_in_brewing_order():
@@ -155,3 +160,36 @@ def test_no_trials():
     assert result.conditions["A"].included_trial_count == 0
     assert result.conditions["A"].measurement_sd.value is None
     assert all(value is None for value in result.differences.values())
+
+
+# ---- ordinal scales (01b 6.7) ----------------------------------------------
+
+
+def test_every_metric_has_exactly_one_scale():
+    assert set(RATIO_METRICS) | set(ORDINAL_METRICS) == set(METRICS)
+    assert not set(RATIO_METRICS) & set(ORDINAL_METRICS)
+    assert {METRIC_SCALES[name] for name in ORDINAL_METRICS} == {"ordinal"}
+    assert {METRIC_SCALES[name] for name in RATIO_METRICS} == {"ratio"}
+
+
+def test_no_difference_is_computed_for_ordinal_scores():
+    result = compare(acceptance_trials(), changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
+
+    for name in ORDINAL_METRICS:
+        assert name not in result.differences
+    # Per-condition summaries are still available.
+    assert result.conditions["B"].metrics["overall_score"].summary.median == 7
+
+
+def test_even_number_of_ordinal_scores_keeps_both_middle_values():
+    trials = [
+        trial("A", 1, 0, [1.30], 212, overall=6),
+        trial("B", 2, 1, [1.40], 210, overall=7),
+        trial("A", 3, 2, [1.32], 213, overall=8),
+        trial("B", 4, 3, [1.42], 211, overall=7),
+    ]
+
+    summary = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation").conditions["A"].metrics["overall_score"].summary
+
+    assert summary.median == 7  # averaged midpoint: not a score anyone gave
+    assert (summary.median_low, summary.median_high) == (6, 8)
