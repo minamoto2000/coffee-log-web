@@ -127,6 +127,8 @@ GET    PATCH  DELETE /equipment-sets/{id}
 GET    POST          /experiments
 GET    PATCH  DELETE /experiments/{id}
 GET                  /experiments/{id}/comparison?include_deviated=false
+GET                  /experiments/{id}/export/trials.csv
+GET                  /experiments/{id}/export/tds-readings.csv
 PATCH                /conditions/{id}
 PUT                  /conditions/{id}/protocol
 
@@ -156,6 +158,21 @@ PUT           DELETE /trials/{id}/sensory
 | 資源がない、非表示の器具セットを指定 | 404 |
 | PATCHの更新項目が空 | 400 |
 | 試行がある計画・固定条件の変更、試行がある実験の削除、TDS測定が10件を超える | 409 |
+
+### CSVエクスポート
+
+実験ごとに2つのファイルを出します（実験詳細画面にもリンクがあります）。比較画面の統計（条件ごとの指標の平均・SD・中央値、測定1回のばらつき、試行ごとのTDS平均のSD）をアプリの外で計算し直せるようにするためです。測定1回のばらつき（プールSD）は個々の測定値から求めるので、測定値は別ファイルにしています。
+
+| ファイル | 行 | 列 |
+| --- | --- | --- |
+| `trials.csv` | 試行1件（抽出順。除外・逸脱した試行も、フラグ付きで含む） | `experiment_id`・`condition_label`・`condition_id`・`trial_id`・`trial_no`・`brewed_at`・測定値・`followed_plan`・`deviation_note`・`excluded`・`exclusion_reason`・`note`・派生値（`tds_reading_count`・`tds_mean_pct`・`ey_pct`・`ey_method`・`days_since_roast`）・官能評価（総合点・5属性・`blinded`・`sensory_note`） |
+| `tds-readings.csv` | TDS測定1件 | `reading_id`・`trial_id`・`tds_pct`・`sample_temp_c` |
+
+- 2つのファイルは `trial_id` で結合する。`trial_no` は削除のあと再利用されることがあるため、キーにしない
+- 形式：UTF-8（BOM付き。表計算ソフトが文字コードを判定できるように）、改行はCRLF、引用はRFC 4180。空のセルは値なし（null）、真偽値は `true` / `false`、日時はUTCのRFC 3339
+- 測定値は保存された値のまま、派生値は小数4桁に丸めて出す
+- 列は今後追加されることがあるので、列の順番ではなく見出しで読む
+- 計画（条件と工程）は出さない。そのため計画の差分による注意（`MULTIPLE_VARIABLES_CHANGED` など）は、このファイルからは再現できない
 
 ### Validationと整合性
 
@@ -257,7 +274,17 @@ CI（`.github/workflows/tests.yml`）はpushとpull requestごとに、clean che
 | 統計的検定による判定、区間推定 | 判定語を出さない方針。不確実性は記述統計と注意で示す |
 | 測定器との自動連携 | 機器ごとに方式が異なり、手入力で検証は成立する |
 | 認証・多ユーザー・SNS | 対象が個人1人 |
-| 条件3つ以上、Recipeライブラリと版管理、実際に行った工程の記録、浸漬式のEY式、CSVエクスポート、可視化 | 完成形の範囲。MVPの次の候補はCSVエクスポート |
+| 条件3つ以上、Recipeライブラリと版管理、実際に行った工程の記録、浸漬式のEY式、可視化 | 完成形の範囲 |
 | React / Next.js、PostgreSQL、Docker、デプロイ | 技術の刷新は検証の目的に寄与しない |
 
 条件をA・Bの2つに限る制約とEY方式の制約はDBのCHECKで持っているため、拡張するときはSQLiteのテーブルを作り直す必要があります。
+
+### 意図して直していないこと
+
+| 項目 | 現状 | 直さない理由 |
+| --- | --- | --- |
+| 質量・TDSの型 | SQLiteの `REAL`（浮動小数点）で保存する | 入力は小数2桁までに検証で制限しており、表示と比較の計算で困る誤差は出ていない。整数（0.01単位）や10進数へ移すと、DBの作り直しと全計算の見直しが要る |
+| `trial_no` の再利用 | 番号は「その条件の最大値＋1」で振るため、最後の試行を物理削除すると同じ番号が再び使われる | 測り直す試行は削除ではなく除外（理由付き）で扱う設計で、削除は入力の誤りを消すときに限られる。外部から参照するときは再利用されない `trial_id` を使う |
+| 焙煎後日数の差による交絡の自動判定 | 判定しない。比較画面に条件ごとの焙煎後日数の範囲を示す | 焙煎日は実験ごとに1つで、AとBを交互に淹れれば日数は釣り合う。最も問題になる「片方を先に全部淹れた」場合は `ORDER_CONFOUNDED` が出る |
+| 試行後の仮説の編集 | 仮説（`hypothesis`）と変更する変数（`changed_variable`）は試行の後もAPI（`PATCH /experiments/{id}`）で編集できる。画面には編集機能がない | 固定すると誤字も直せず、直すには試行を記録し直す必要がある。1人で使う前提では、結果を見てから書き換える危険より代償が大きい |
+| DBの移行（マイグレーション） | 仕組みがない。起動時は `CREATE TABLE IF NOT EXISTS` だけを実行する | 今のところスキーマを変える必要がない。列の追加・変更が必要になったら、その最初の変更で `PRAGMA user_version` による最小の移行と、旧スキーマのDBからの移行テストを用意する |

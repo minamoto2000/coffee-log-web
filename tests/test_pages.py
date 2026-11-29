@@ -124,6 +124,8 @@ def test_experiment_detail_shows_diff_plan_and_trials(client, experiment, tmp_pa
     assert "+30.0 g" in html  # the pour shows its increment ...
     assert "<td>250.0 g</td>" in html  # ... and the running total separately
     assert "1:16.7" in html  # planned brew ratio, 250 g / 15 g
+    assert f'href="/experiments/{experiment["id"]}/export/trials.csv"' in html
+    assert f'href="/experiments/{experiment["id"]}/export/tds-readings.csv"' in html
     assert "1.39" in html  # TDS mean of the trial
     assert "19.7" in html  # EY of the trial, 1 decimal
     assert "2026-11-05 08:30" in html  # local time
