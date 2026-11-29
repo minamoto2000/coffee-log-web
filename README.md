@@ -75,7 +75,9 @@ erDiagram
 - **工程はJSON列ではなく正規化テーブルで持つ。** 工程の種類ごとの必須・禁止項目（注湯なら湯量と温度、攪拌なら方法）をDBのCHECKでも保証し、条件間の差分を工程単位で出すため。JSON列は実装が小さい反面、形式のずれをDBで止められない。
 - **待機は工程の種類にしない。** 次の工程の開始時刻までの空白が待機であり、明示すると時刻の重なりや矛盾の検査が増える。
 - **温度は「ケトル温度」として記録する。** 制御できるのは注湯直前のケトル内の湯温で、粉と湯が接する温度（スラリー温度）ではない。
-- **1変数実験を支援するが強制しない。** 変更変数は本人が宣言し、アプリは計画の差分を自動算出する。差分が2項目以上なら注意を出すが、保存は拒否しない。
+- **1変数実験を支援するが強制しない。** 変更変数は本人が宣言し、アプリは計画の差分を自動算出する。変えた変数が2種類以上なら注意を出すが、保存は拒否しない。
+- **差分は項目ではなく変数の種類で数える。** 全注湯の温度を下げる、蒸らしを延ばして後の工程の開始時刻がずれる、といった変更は差分が複数項目になるが、変数としては1つ（`steps.kettle_temp_c`、`steps.start_s`）と数える。代わりに、1回目と3回目の注湯の温度を別々の値に変えても1変数と数える。
+- **工程の構成が違えば工程ごとには比べない。** 工程の数か種類の並びが2条件で違う場合、工程の番号がずれて無関係な差分が大量に出るため、構成の違いを1項目（`steps.structure`）として返し、工程は画面で見比べてもらう。
 
 ## 測定値と派生値
 
@@ -102,7 +104,8 @@ EYの式は粉に残った液を数えないため、透過式の近似です。
 | --- | --- |
 | `N_SMALL` | いずれかの条件で n < 5（運用上の目安） |
 | `ORDER_CONFOUNDED` | 片方の条件をすべて淹れてから他方を淹れた（豆の経時変化などと区別できない） |
-| `MULTIPLE_VARIABLES_CHANGED` / `NO_DIFFERENCE_IN_PLAN` | 計画の差分が2項目以上 / 0項目 |
+| `MULTIPLE_VARIABLES_CHANGED` / `NO_DIFFERENCE_IN_PLAN` | 計画で変えた変数が2種類以上 / 差分なし |
+| `PLAN_STRUCTURE_DIFFERS` | 工程の構成（工程の数・種類の並び）が違い、工程ごとの差分を自動で比べていない |
 | `NOT_BLINDED` | 条件を知ったまま評価した杯がある |
 | `DEVIATED_OR_EXCLUDED` | 比較から外した試行がある（件数付き） |
 | `MEASUREMENT_REPEATS_MISSING` | 2回以上測った試行がなく、測定のばらつきを分けられない |
@@ -132,6 +135,7 @@ PUT           DELETE /trials/{id}/sensory
 ### 主な応答の形
 
 - `GET /trials/{id}`：`measured`（`dose_g_actual`・`beverage_mass_g`・`brew_time_s`・`tds_readings`）と `derived`（`tds_mean_pct`・`tds_reading_sd_pct`・`ey_pct`・`days_since_roast`・`planned_total_water_g`）に分けて返す。`tds_readings` の各要素は `id` を持ち、`DELETE /tds-readings/{id}` で1件ずつ消せる
+- `GET /experiments/{id}`：`condition_diff` は差分の `items[{path, a, b}]` と項目数 `count`、変えた変数 `variables`（`steps[2].kettle_temp_c` は `steps.kettle_temp_c` に集約）と `variable_count`、工程の構成が違うかの `structure_differs` を持つ
 - `GET /experiments/{id}/comparison`
   - `conditions[]`：条件ごとの `included_trial_count` と、指標ごとの `n`・`values[{trial_id, trial_no, brewed_at, value}]`・`mean`・`sd`・`median`・`min`・`max`
   - `tds_variability.{A,B}`：`measurement_sd`（`value`・`groups_used`（2回以上測った試行の数）・`degrees_of_freedom`）と `between_trial_sd`（`value`・`n`）

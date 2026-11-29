@@ -53,7 +53,7 @@ def sample_sd(values):
 
 
 def test_acceptance_scenario_tds_and_spread():
-    result = compare(acceptance_trials(), diff_count=1, extraction_style="percolation")
+    result = compare(acceptance_trials(), changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
     a, b = result.conditions["A"], result.conditions["B"]
 
     a_means, b_means = [1.31, 1.34, 1.29], [1.41, 1.44, 1.39]
@@ -72,7 +72,7 @@ def test_acceptance_scenario_tds_and_spread():
 
 
 def test_acceptance_scenario_ey_and_sensory():
-    result = compare(acceptance_trials(), diff_count=1, extraction_style="percolation")
+    result = compare(acceptance_trials(), changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
     a, b = result.conditions["A"], result.conditions["B"]
 
     a_ey = [1.31 * 212 / 15, 1.34 * 213 / 15, 1.29 * 211 / 15]
@@ -87,7 +87,7 @@ def test_acceptance_scenario_ey_and_sensory():
 
 
 def test_acceptance_scenario_warns_only_about_small_n():
-    result = compare(acceptance_trials(), diff_count=1, extraction_style="percolation")
+    result = compare(acceptance_trials(), changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
 
     assert result.warnings == [ComparisonWarning(N_SMALL)]
     assert set(result.differences) == set(METRICS)
@@ -96,7 +96,7 @@ def test_acceptance_scenario_warns_only_about_small_n():
 def test_values_are_in_brewing_order():
     trials = list(reversed(acceptance_trials()))
 
-    result = compare(trials, diff_count=1, extraction_style="percolation")
+    result = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
 
     assert [v.trial_id for v in result.conditions["A"].metrics["tds_pct"].values] == [1, 3, 5]
 
@@ -107,8 +107,8 @@ def test_excluded_and_deviated_trials_are_omitted_by_default():
         trial("B", 8, 7, [2.0], 200, followed_plan=False),
     ]
 
-    default = compare(trials, diff_count=1, extraction_style="percolation")
-    with_deviated = compare(trials, diff_count=1, extraction_style="percolation", include_deviated=True)
+    default = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
+    with_deviated = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation", include_deviated=True)
 
     assert default.conditions["B"].included_trial_count == 3
     assert ComparisonWarning(DEVIATED_OR_EXCLUDED, count=2) in default.warnings
@@ -125,13 +125,13 @@ def test_blocked_order_is_warned():
         trial("B", 4, 3, [1.4, 1.4], 212),
     ]
 
-    assert ComparisonWarning(ORDER_CONFOUNDED) in compare(trials, diff_count=1, extraction_style="percolation").warnings
+    assert ComparisonWarning(ORDER_CONFOUNDED) in compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation").warnings
 
 
 def test_unblinded_and_single_readings_are_warned():
     trials = [trial("A", 1, 0, [1.3], 212, blinded=False), trial("B", 2, 1, [1.4], 212)]
 
-    warnings = compare(trials, diff_count=1, extraction_style="percolation").warnings
+    warnings = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation").warnings
 
     assert ComparisonWarning(NOT_BLINDED) in warnings
     assert ComparisonWarning(MEASUREMENT_REPEATS_MISSING) in warnings
@@ -140,7 +140,7 @@ def test_unblinded_and_single_readings_are_warned():
 def test_trials_without_tds_are_left_out_of_tds_metrics_only():
     trials = [trial("A", 1, 0, [], 212), trial("A", 2, 1, [1.3, 1.32], 212)]
 
-    a = compare(trials, diff_count=1, extraction_style="percolation").conditions["A"]
+    a = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation").conditions["A"]
 
     assert a.included_trial_count == 2
     assert a.metrics["tds_pct"].summary.n == 1
@@ -150,7 +150,7 @@ def test_trials_without_tds_are_left_out_of_tds_metrics_only():
 
 
 def test_no_trials():
-    result = compare([], diff_count=1, extraction_style="percolation")
+    result = compare([], changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
 
     assert result.conditions["A"].included_trial_count == 0
     assert result.conditions["A"].measurement_sd.value is None

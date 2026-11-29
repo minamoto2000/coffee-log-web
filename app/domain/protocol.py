@@ -2,6 +2,7 @@
 
 Waiting is not a step type: it is the gap between steps.
 """
+import re
 from dataclasses import dataclass, fields
 
 POUR = "pour"
@@ -94,22 +95,37 @@ class DiffItem:
     b: object
 
 
-STEP_COMPARED_FIELDS = tuple(f.name for f in fields(Step) if f.name != "note")
+STEP_COMPARED_FIELDS = tuple(f.name for f in fields(Step) if f.name not in ("step_type", "note"))
+
+STRUCTURE_PATH = "steps.structure"
+
+_STEP_INDEX = re.compile(r"^steps\[\d+\]\.")
+
+
+def step_structure(steps: tuple[Step, ...] | list[Step]) -> str:
+    """The sequence of step types, e.g. "pour,agitate,pour"."""
+    return ",".join(step.step_type for step in steps)
 
 
 def condition_diff(a: ConditionPlan, b: ConditionPlan) -> list[DiffItem]:
     """Differences between two plans. Step paths use the 1-based seq.
 
-    Notes are free text and are not compared. When step counts differ, the
-    count is one item and only the common seq range is compared field by field.
+    Notes are free text and are not compared. Steps are compared seq by seq
+    only when both plans have the same structure (the same sequence of step
+    types). Otherwise one inserted or removed step would shift every later
+    seq and show up as many unrelated differences, so the structure is
+    reported as a single item and the steps are left to visual comparison.
     """
     items: list[DiffItem] = []
     if a.dose_g != b.dose_g:
         items.append(DiffItem("dose_g", a.dose_g, b.dose_g))
     if a.grind_setting_value != b.grind_setting_value:
         items.append(DiffItem("grind_setting_value", a.grind_setting_value, b.grind_setting_value))
-    if len(a.steps) != len(b.steps):
-        items.append(DiffItem("steps.count", len(a.steps), len(b.steps)))
+
+    structure_a, structure_b = step_structure(a.steps), step_structure(b.steps)
+    if structure_a != structure_b:
+        items.append(DiffItem(STRUCTURE_PATH, structure_a, structure_b))
+        return items
 
     for seq, (step_a, step_b) in enumerate(zip(a.steps, b.steps), start=1):
         for name in STEP_COMPARED_FIELDS:
@@ -117,6 +133,22 @@ def condition_diff(a: ConditionPlan, b: ConditionPlan) -> list[DiffItem]:
             if value_a != value_b:
                 items.append(DiffItem(f"steps[{seq}].{name}", value_a, value_b))
     return items
+
+
+def changed_variables(items: list[DiffItem]) -> tuple[str, ...]:
+    """Distinct variables behind the diff items, in first-seen order.
+
+    A step field counts once however many steps it changed in: lowering the
+    kettle temperature of every pour, or lengthening the bloom so that every
+    later start_s moves, is one variable ("steps.kettle_temp_c",
+    "steps.start_s"). The structure item counts as one variable.
+    """
+    variables: list[str] = []
+    for item in items:
+        variable = _STEP_INDEX.sub("steps.", item.path)
+        if variable not in variables:
+            variables.append(variable)
+    return tuple(variables)
 
 
 def planned_total_water_g(steps: tuple[Step, ...] | list[Step]) -> float:

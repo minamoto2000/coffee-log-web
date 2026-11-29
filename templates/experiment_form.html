@@ -74,7 +74,7 @@ const STEP_TYPES = {{ step_type_labels | tojson }};
 const AGITATION_METHODS = {{ agitation_method_labels | tojson }};
 const TYPE_FIELDS = {pour: ["water_g", "kettle_temp_c"], agitate: ["agitation_method"], other: ["label"]};
 const TYPE_SPECIFIC = ["water_g", "kettle_temp_c", "agitation_method", "label"];
-const COMPARED_STEP_FIELDS = ["step_type", "start_s", "duration_s", ...TYPE_SPECIFIC];
+const COMPARED_STEP_FIELDS = ["start_s", "duration_s", ...TYPE_SPECIFIC];
 
 function cell(content) {
     const td = document.createElement("td");
@@ -169,18 +169,31 @@ function setSteps(label, steps) {
     body.replaceChildren(...steps.map((step) => stepRow(step)));
 }
 
-// Mirrors app.domain.protocol.condition_diff (notes are not compared).
+// Mirrors app.domain.protocol.condition_diff and changed_variables (notes are not compared).
 function conditionDiff(a, b) {
     const items = [];
     if (a.dose_g !== b.dose_g) items.push(["dose_g", a.dose_g, b.dose_g]);
     if (a.grind_setting_value !== b.grind_setting_value) items.push(["grind_setting_value", a.grind_setting_value, b.grind_setting_value]);
-    if (a.steps.length !== b.steps.length) items.push(["steps.count", a.steps.length, b.steps.length]);
-    for (let i = 0; i < Math.min(a.steps.length, b.steps.length); i++) {
+    const structureA = a.steps.map((step) => step.step_type).join(",");
+    const structureB = b.steps.map((step) => step.step_type).join(",");
+    if (structureA !== structureB) {
+        items.push(["steps.structure", structureA, structureB]);
+        return items;
+    }
+    for (let i = 0; i < a.steps.length; i++) {
         COMPARED_STEP_FIELDS.forEach((field) => {
             if (a.steps[i][field] !== b.steps[i][field]) items.push([`steps[${i + 1}].${field}`, a.steps[i][field], b.steps[i][field]]);
         });
     }
     return items;
+}
+
+function changedVariables(items) {
+    return [...new Set(items.map(([path]) => path.replace(/^steps\[\d+\]\./, "steps.")))];
+}
+
+function stepSequence(structure) {
+    return structure.split(",").map((type) => STEP_TYPES[type] ?? type).join("→");
 }
 
 function renderDiff() {
@@ -192,10 +205,17 @@ function renderDiff() {
         return;
     }
     items.forEach(([path, a, b]) => {
-        list.append(Object.assign(document.createElement("li"), {textContent: `${path}: ${a ?? "—"} → ${b ?? "—"}`}));
+        const text = path === "steps.structure"
+            ? `工程の構成: ${stepSequence(a)} → ${stepSequence(b)}`
+            : `${path}: ${a ?? "—"} → ${b ?? "—"}`;
+        list.append(Object.assign(document.createElement("li"), {textContent: text}));
     });
-    if (items.length >= 2) {
-        list.append(Object.assign(document.createElement("li"), {textContent: "差分が2項目以上あります。1変数だけを変える実験にする場合は見直してください。", className: "error"}));
+    const variables = changedVariables(items);
+    if (variables.length >= 2) {
+        list.append(Object.assign(document.createElement("li"), {textContent: "変えた変数が2種類以上あります。1変数だけを変える実験にする場合は見直してください。", className: "error"}));
+    }
+    if (variables.includes("steps.structure")) {
+        list.append(Object.assign(document.createElement("li"), {textContent: "工程の構成が違うため、工程ごとの差分は自動で比べていません。工程表を見比べてください。", className: "error"}));
     }
 }
 

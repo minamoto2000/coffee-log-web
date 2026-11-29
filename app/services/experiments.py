@@ -5,7 +5,14 @@ from datetime import datetime
 
 from app.db import get_connection, transaction
 from app.domain import experiment as experiment_domain
-from app.domain.protocol import ConditionPlan, Step, condition_diff, planned_total_water_g
+from app.domain.protocol import (
+    STRUCTURE_PATH,
+    ConditionPlan,
+    Step,
+    changed_variables,
+    condition_diff,
+    planned_total_water_g,
+)
 from app.domain.trial import trial_measures
 from app.errors import ConflictError, EmptyUpdateError, NotFoundError
 from app.repositories import equipment_sets as equipment_repository
@@ -194,10 +201,7 @@ def _read(conn: sqlite3.Connection, experiment_id: int) -> ExperimentRead:
         **dict(row),
         status=experiment_domain.experiment_status(refs, row["planned_trials_per_condition"]),
         conditions=conditions,
-        condition_diff=ConditionDiffRead(
-            items=[DiffItemRead(path=item.path, a=item.a, b=item.b) for item in diff],
-            count=len(diff),
-        ),
+        condition_diff=_diff_read(diff),
         trials=[_trial_summary(trial, readings[trial["id"]], scores.get(trial["id"])) for trial in trials],
         next_condition_label=experiment_domain.next_condition_label(refs),
     )
@@ -211,6 +215,17 @@ def _condition_read(conn: sqlite3.Connection, row: sqlite3.Row) -> ConditionRead
             [Step(step.step_type, step.start_s, water_g=step.water_g) for step in steps]
         ),
         steps=steps,
+    )
+
+
+def _diff_read(diff: list) -> ConditionDiffRead:
+    variables = changed_variables(diff)
+    return ConditionDiffRead(
+        items=[DiffItemRead(path=item.path, a=item.a, b=item.b) for item in diff],
+        count=len(diff),
+        variables=list(variables),
+        variable_count=len(variables),
+        structure_differs=STRUCTURE_PATH in variables,
     )
 
 

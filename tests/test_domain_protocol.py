@@ -3,8 +3,10 @@ import pytest
 from app.domain.protocol import (
     MAX_STEPS,
     ConditionPlan,
+    STRUCTURE_PATH,
     DiffItem,
     Step,
+    changed_variables,
     condition_diff,
     planned_total_water_g,
     validate_steps,
@@ -112,15 +114,93 @@ def test_condition_diff_of_acceptance_scenario_has_one_item():
     assert condition_diff(plan_a, plan_b) == [DiffItem("steps[1].kettle_temp_c", 50, 93)]
 
 
-def test_condition_diff_reports_dose_grind_and_step_count():
+def test_condition_diff_reports_dose_grind_and_structure():
     plan_a = ConditionPlan(15, 20, (pour(0),))
     plan_b = ConditionPlan(16, None, (pour(0), pour(60)))
 
     assert condition_diff(plan_a, plan_b) == [
         DiffItem("dose_g", 15, 16),
         DiffItem("grind_setting_value", 20, None),
-        DiffItem("steps.count", 1, 2),
+        DiffItem(STRUCTURE_PATH, "pour", "pour,pour"),
     ]
+
+
+# Typical single-variable experiments (01b 7.5). Before the structure rule
+# and per-variable counting, all but the appended step were reported as two
+# or more differences and raised MULTIPLE_VARIABLES_CHANGED.
+
+
+def three_pours(kettle_temp_c=93.0):
+    return (pour(0, 40, kettle_temp_c), pour(45, 110, kettle_temp_c), pour(90, 100, kettle_temp_c))
+
+
+def stir(start_s, method="stir"):
+    return Step("agitate", start_s, agitation_method=method)
+
+
+def test_inserting_a_step_reports_only_the_structure():
+    plan_a = ConditionPlan(15, 20, three_pours())
+    first, *rest = three_pours()
+    plan_b = ConditionPlan(15, 20, (first, stir(30), *rest))
+
+    items = condition_diff(plan_a, plan_b)
+
+    assert items == [DiffItem(STRUCTURE_PATH, "pour,pour,pour", "pour,agitate,pour,pour")]
+    assert changed_variables(items) == (STRUCTURE_PATH,)
+
+
+def test_appending_a_step_reports_only_the_structure():
+    plan_a = ConditionPlan(15, 20, three_pours())
+    plan_b = ConditionPlan(15, 20, (*three_pours(), stir(120, "swirl")))
+
+    assert changed_variables(condition_diff(plan_a, plan_b)) == (STRUCTURE_PATH,)
+
+
+def test_changing_the_temperature_of_every_pour_is_one_variable():
+    items = condition_diff(ConditionPlan(15, 20, three_pours(93)), ConditionPlan(15, 20, three_pours(88)))
+
+    assert [item.path for item in items] == [
+        "steps[1].kettle_temp_c",
+        "steps[2].kettle_temp_c",
+        "steps[3].kettle_temp_c",
+    ]
+    assert changed_variables(items) == ("steps.kettle_temp_c",)
+
+
+def test_lengthening_the_bloom_is_one_variable():
+    plan_a = ConditionPlan(15, 20, three_pours())
+    plan_b = ConditionPlan(15, 20, (pour(0, 40), pour(60, 110), pour(105, 100)))
+
+    items = condition_diff(plan_a, plan_b)
+
+    assert [item.path for item in items] == ["steps[2].start_s", "steps[3].start_s"]
+    assert changed_variables(items) == ("steps.start_s",)
+
+
+def test_a_different_step_type_at_the_same_seq_is_a_structure_difference():
+    plan_a = ConditionPlan(15, 20, (pour(0), stir(30), pour(60)))
+    plan_b = ConditionPlan(15, 20, (pour(0), pour(30), pour(60)))
+
+    assert condition_diff(plan_a, plan_b) == [DiffItem(STRUCTURE_PATH, "pour,agitate,pour", "pour,pour,pour")]
+
+
+def test_two_step_fields_are_two_variables():
+    plan_a = ConditionPlan(15, 20, three_pours())
+    first, second, third = three_pours()
+    plan_b = ConditionPlan(15, 20, (pour(0, 40, 88), pour(45, 120, 93), third))
+
+    assert changed_variables(condition_diff(plan_a, plan_b)) == ("steps.kettle_temp_c", "steps.water_g")
+
+
+def test_structure_and_dose_are_two_variables():
+    plan_a = ConditionPlan(15, 20, three_pours())
+    plan_b = ConditionPlan(16, 20, (*three_pours(), stir(120)))
+
+    assert changed_variables(condition_diff(plan_a, plan_b)) == ("dose_g", STRUCTURE_PATH)
+
+
+def test_no_difference_has_no_variables():
+    assert changed_variables(condition_diff(ConditionPlan(15, 20, three_pours()), ConditionPlan(15, 20, three_pours()))) == ()
 
 
 def test_condition_diff_ignores_notes():
