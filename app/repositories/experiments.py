@@ -207,3 +207,19 @@ def sensory_by_trial(conn: sqlite3.Connection, trial_ids: list[int]) -> dict[int
         f"SELECT * FROM sensory_evaluations WHERE trial_id IN ({placeholders})", trial_ids
     ).fetchall()
     return {row["trial_id"]: row for row in rows}
+
+
+def list_tds_readings_for_trials(conn: sqlite3.Connection, trial_ids: list[int]) -> list[sqlite3.Row]:
+    """Every reading with its own columns, oldest first within each trial."""
+    if not trial_ids:
+        return []
+    placeholders = ", ".join("?" for _ in trial_ids)
+    return conn.execute(
+        f"""
+        SELECT id, trial_id, tds_pct, sample_temp_c
+        FROM tds_readings
+        WHERE trial_id IN ({placeholders})
+        ORDER BY trial_id, id
+        """,
+        trial_ids,
+    ).fetchall()
