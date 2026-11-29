@@ -129,8 +129,15 @@ def test_bloom_temperature_experiment_end_to_end(client):
         variability = body["tds_variability"][label]
         assert variability["measurement_sd"]["value"] == pytest.approx(math.sqrt(0.0004 / 3))
         assert variability["between_trial_sd"]["value"] == pytest.approx(sample_sd(a_tds))
+        # Each trial was read twice, so its mean keeps 1/sqrt(2) of the single-reading SD.
+        assert variability["trial_mean_measurement_sd"] == {
+            "value": pytest.approx(math.sqrt(0.0004 / 3) / math.sqrt(2)),
+            "n": 3,
+        }
+    # Roasted 2026-10-28, all brewed 2026-11-05 local time.
+    assert a["days_since_roast"] == {"min": 8, "max": 8}
 
-    assert body["warnings"] == [{"code": "N_SMALL", "count": None}]
+    assert body["warnings"] == [{"code": "N_SMALL", "level": "premise", "count": None}]
 
     # 6. the plan is locked once trials exist
     locked = client.put(
@@ -169,8 +176,8 @@ def test_comparison_default_omits_deviated_trials(client):
     with_deviated = client.get(f"/experiments/{experiment['id']}/comparison?include_deviated=true").json()
 
     assert default["conditions"][1]["included_trial_count"] == 0
-    assert {"code": "DEVIATED_OR_EXCLUDED", "count": 1} in default["warnings"]
-    assert {"code": "EY_METHOD_ASSUMPTION", "count": None} in default["warnings"]
+    assert {"code": "DEVIATED_OR_EXCLUDED", "level": "premise", "count": 1} in default["warnings"]
+    assert {"code": "EY_METHOD_ASSUMPTION", "level": "premise", "count": None} in default["warnings"]
     assert with_deviated["include_deviated"] is True
     assert with_deviated["conditions"][1]["included_trial_count"] == 1
     assert with_deviated["differences"]["tds_pct"]["mean_b_minus_a"] is None  # A has no trials

@@ -104,6 +104,7 @@ def test_experiment_form_lists_active_equipment_and_parses(client, experiment, t
     assert "Home V60" in html
     assert "copy-a-to-b" in html
     assert "注湯量 (g, この工程)" in html and "累計 (g)" in html
+    assert 'id="n-small-hint" data-threshold="5"' in html
     assert_scripts_parse(html, tmp_path)
 
 
@@ -154,8 +155,14 @@ def test_comparison_page_shows_values_spread_and_warnings(client, experiment):
     assert 'data-metric="sweetness"' not in html  # no data in either condition
     assert 'data-code="N_SMALL"' in html
     assert 'data-code="NOT_BLINDED"' in html
+    # Standing premises are folded away; the validity list is empty here.
+    premise = html[html.index('data-level="premise"'):]
+    assert 'data-code="N_SMALL"' in premise and 'data-code="NOT_BLINDED"' in premise
+    assert "<summary>データの前提" in html
+    assert 'data-level="validity"' not in html
     assert "1.390" in html  # mean TDS of A with one more decimal
-    assert "測定のばらつき" in html
+    assert "測定1回のばらつき" in html and "1杯の平均に残る測定誤差" in html
+    assert "焙煎後 8 日" in html
     assert "効果あり" in html and "判定はしません" in html
     assert "—（順序尺度）" in html  # no mean difference for the overall score
 

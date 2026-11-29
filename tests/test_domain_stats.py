@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from app.domain.stats import pooled_sd, summarize
+from app.domain.stats import pooled_sd, summarize, trial_mean_measurement_sd
 
 
 def test_summarize_empty_returns_all_none():
@@ -69,3 +69,26 @@ def test_pooled_sd_without_repeats_is_none():
 
     assert result.value is None
     assert result.groups_used == 0
+
+
+# ---- measurement error left in a per-trial mean ----------------------------
+
+
+def test_trial_mean_measurement_sd_with_equal_reading_counts_is_sd_over_root_k():
+    assert trial_mean_measurement_sd(0.02, [2, 2, 2]) == pytest.approx(0.02 / math.sqrt(2))
+
+
+def test_trial_mean_measurement_sd_averages_variance_over_different_counts():
+    # (1/1 + 1/2 + 1/4) / 3 of the single-reading variance.
+    expected = math.sqrt(0.02**2 * (1 + 0.5 + 0.25) / 3)
+    assert trial_mean_measurement_sd(0.02, [1, 2, 4]) == pytest.approx(expected)
+
+
+def test_trial_mean_measurement_sd_ignores_trials_without_readings():
+    assert trial_mean_measurement_sd(0.02, [0, 2, 0]) == pytest.approx(0.02 / math.sqrt(2))
+
+
+def test_trial_mean_measurement_sd_is_none_without_a_measurement_sd_or_readings():
+    assert trial_mean_measurement_sd(None, [2, 2]) is None
+    assert trial_mean_measurement_sd(0.02, []) is None
+    assert trial_mean_measurement_sd(0.02, [0]) is None

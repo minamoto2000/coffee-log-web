@@ -17,7 +17,11 @@
 {% set b = comparison.conditions[1] %}
 <h1>条件比較：{{ experiment.title }}</h1>
 <p><a href="/pages/experiments/{{ experiment.id }}">実験に戻る</a></p>
-<p>A：{{ a.name }}（{{ a.included_trial_count }} 杯） / B：{{ b.name }}（{{ b.included_trial_count }} 杯）</p>
+{% macro days(condition) -%}
+{%- set d = condition.days_since_roast -%}
+{%- if d is none %}焙煎後日数 —{% elif d.min == d.max %}焙煎後 {{ d.min }} 日{% else %}焙煎後 {{ d.min }}〜{{ d.max }} 日{% endif -%}
+{%- endmacro %}
+<p>A：{{ a.name }}（{{ a.included_trial_count }} 杯・{{ days(a) }}） / B：{{ b.name }}（{{ b.included_trial_count }} 杯・{{ days(b) }}）</p>
 <p class="actions">
     {% if comparison.include_deviated %}
     <span>逸脱した試行を含めて表示中。</span><a href="?include_deviated=false">逸脱した試行を除く</a>
@@ -27,16 +31,28 @@
     <span class="muted">除外した試行は常に含めません。</span>
 </p>
 
+{% set validity = comparison.warnings | selectattr("level", "equalto", "validity") | list %}
+{% set premise = comparison.warnings | selectattr("level", "equalto", "premise") | list %}
 <div class="card">
-    <h2>注意</h2>
-    {% if comparison.warnings %}
-    <ul class="warnings">
-        {% for warning in comparison.warnings %}
+    <h2>比較の妥当性に関わる注意</h2>
+    {% if validity %}
+    <ul class="warnings" data-level="validity">
+        {% for warning in validity %}
         <li data-code="{{ warning.code }}">{{ warning_message(warning.code, warning.count) }}</li>
         {% endfor %}
     </ul>
     {% else %}
-    <p>注意はありません。</p>
+    <p>ありません。</p>
+    {% endif %}
+    {% if premise %}
+    <details>
+        <summary>データの前提（{{ premise | length }} 件）</summary>
+        <ul class="warnings" data-level="premise">
+            {% for warning in premise %}
+            <li data-code="{{ warning.code }}">{{ warning_message(warning.code, warning.count) }}</li>
+            {% endfor %}
+        </ul>
+    </details>
     {% endif %}
     <p class="muted">この画面は記述統計だけを示します。「効果あり」「有意」などの判定はしません。平均差がばらつきより小さい場合、条件の違いによる差かどうかは言えません。</p>
 </div>
@@ -71,18 +87,19 @@
 <div class="card">
     <h2>TDSのばらつき</h2>
     <table>
-        <thead><tr><th>条件</th><th>測定のばらつき（同じ飲料の反復測定）</th><th>抽出のばらつき（試行ごとのTDS平均のSD）</th></tr></thead>
+        <thead><tr><th>条件</th><th>測定1回のばらつき（同じ飲料の反復測定）</th><th>1杯の平均に残る測定誤差</th><th>試行ごとのTDS平均のSD</th></tr></thead>
         <tbody>
         {% for label, v in comparison.tds_variability.items() %}
-            <tr>
+            <tr data-condition="{{ label }}">
                 <th>{{ label }}</th>
                 <td>{{ v.measurement_sd.value | number(3) }} %（自由度 {{ v.measurement_sd.degrees_of_freedom }}）</td>
+                <td>{{ v.trial_mean_measurement_sd.value | number(3) }} %</td>
                 <td>{{ v.between_trial_sd.value | number(3) }} %（{{ v.between_trial_sd.n }} 杯）</td>
             </tr>
         {% endfor %}
         </tbody>
     </table>
-    <p class="muted">抽出のばらつきが測定のばらつきより十分大きくなければ、杯ごとの違いは測定誤差と区別できません。</p>
+    <p class="muted">比べるのは右の2列です。各試行のTDSは複数回の測定の平均なので、平均に残る測定誤差は測定1回のばらつきより小さくなります（k回の平均なら1/√k）。試行ごとのTDS平均のSDが「1杯の平均に残る測定誤差」と同程度なら、杯ごとの違いは測定誤差と区別できません。測定誤差はどの試行でも同じと仮定しています。</p>
 </div>
 
 <div class="card">
