@@ -29,6 +29,24 @@ jobs:
           done
           exit 1
 
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: pip install ruff==0.17.7 bandit==1.9.4 pip-audit==2.10.1
+      - name: Lint
+        run: ruff check .
+      - name: Format check
+        run: ruff format --check .
+      - name: Static security scan (application code, medium and above)
+        run: bandit -c pyproject.toml -r app -ll
+      - name: Dependency vulnerability audit
+        run: pip-audit -r requirements.txt
+
   e2e:
     runs-on: ubuntu-latest
     steps:
