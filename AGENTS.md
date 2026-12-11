@@ -35,29 +35,16 @@
 - tests
 - Core Vertical Slice
 
-## 関連する管理リポジトリ
-
-MVP仕様・全体ルール・進め方は、非公開の管理リポジトリ `minamoto2000/career-management-private` にある。
-
-- MVP仕様：`01b_Portfolio_MVP_Spec.md`
-- ポートフォリオ全体のルール：`01_Portfolio_Master.md`
-- 実装判断の背景：`01c_Portfolio_Status.md`（実装状況の正本ではない）
-- 完成形仕様：`01a_Portfolio_Final_Spec.md`（将来方針との整合確認にだけ使う。MVP範囲を広げる根拠にしない）
-- 学習・演習の進め方と記録：同リポジトリの規則に従う。このリポジトリには置かない
-
-管理リポジトリまたは必要なファイルへアクセスできない場合は、確認不能であることを明記すること。未確認の内容を推測してはいけない。
-
 ## 正本の優先順位
 
 | 対象 | 正本 |
 |---|---|
 | 実装状況 | このリポジトリ |
-| MVP仕様 | `career-management-private/01b_Portfolio_MVP_Spec.md` |
-| ポートフォリオ全体のルール | `career-management-private/01_Portfolio_Master.md` |
+| MVP仕様・スコープ | README |
 
 ## 実装判断ルール
 
-MVP範囲に関係する実装判断を行う場合は、`01b_Portfolio_MVP_Spec.md` を確認する。
+MVP範囲に関係する実装判断を行う場合は、READMEのスコープ記述を確認する。
 
 設計がきれいになるという理由だけでPost-MVP機能を追加してはいけない。
 
@@ -118,8 +105,6 @@ commit SHAを推測してはいけない。
 実際に存在するcommit SHAのみ報告する。
 
 実際にcommitまたはpushしていない変更を、commit済み・push済みと報告してはいけない。
-
-実装変更のcommitは `coffee-log-web` に保存する。管理情報は `career-management-private` に保存する。
 
 ## リポジトリ衛生
 
