@@ -1,4 +1,5 @@
 """Per-trial derived values (01b 3.7, 7.3)."""
+
 from dataclasses import dataclass
 from datetime import date, datetime, tzinfo
 

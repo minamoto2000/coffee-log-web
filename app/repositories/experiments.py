@@ -3,6 +3,7 @@
 Functions take a connection and never commit: the service decides the
 transaction boundary.
 """
+
 import sqlite3
 
 EXPERIMENT_UPDATABLE = (
@@ -46,9 +47,7 @@ def _update(conn: sqlite3.Connection, table: str, allowed: tuple[str, ...], row_
 def insert_experiment(conn: sqlite3.Connection, values: dict) -> int:
     columns = ", ".join(values)
     placeholders = ", ".join("?" for _ in values)
-    cursor = conn.execute(
-        f"INSERT INTO experiments ({columns}) VALUES ({placeholders})", tuple(values.values())
-    )
+    cursor = conn.execute(f"INSERT INTO experiments ({columns}) VALUES ({placeholders})", tuple(values.values()))
     return cursor.lastrowid
 
 
@@ -105,9 +104,7 @@ def find_condition(conn: sqlite3.Connection, condition_id: int) -> sqlite3.Row |
 
 
 def list_conditions(conn: sqlite3.Connection, experiment_id: int) -> list[sqlite3.Row]:
-    return conn.execute(
-        "SELECT * FROM conditions WHERE experiment_id = ? ORDER BY label", (experiment_id,)
-    ).fetchall()
+    return conn.execute("SELECT * FROM conditions WHERE experiment_id = ? ORDER BY label", (experiment_id,)).fetchall()
 
 
 def update_condition(conn: sqlite3.Connection, condition_id: int, updates: dict) -> None:
@@ -115,9 +112,7 @@ def update_condition(conn: sqlite3.Connection, condition_id: int, updates: dict)
 
 
 def count_trials_for_condition(conn: sqlite3.Connection, condition_id: int) -> int:
-    return conn.execute(
-        "SELECT COUNT(*) FROM trials WHERE condition_id = ?", (condition_id,)
-    ).fetchone()[0]
+    return conn.execute("SELECT COUNT(*) FROM trials WHERE condition_id = ?", (condition_id,)).fetchone()[0]
 
 
 def insert_steps(conn: sqlite3.Connection, condition_id: int, steps: list[dict]) -> None:
@@ -153,9 +148,7 @@ def delete_steps(conn: sqlite3.Connection, condition_id: int) -> None:
 
 
 def list_steps(conn: sqlite3.Connection, condition_id: int) -> list[sqlite3.Row]:
-    return conn.execute(
-        "SELECT * FROM protocol_steps WHERE condition_id = ? ORDER BY seq", (condition_id,)
-    ).fetchall()
+    return conn.execute("SELECT * FROM protocol_steps WHERE condition_id = ? ORDER BY seq", (condition_id,)).fetchall()
 
 
 # ---- trial data needed for experiment-level derived values -----------------
@@ -203,9 +196,7 @@ def sensory_by_trial(conn: sqlite3.Connection, trial_ids: list[int]) -> dict[int
     if not trial_ids:
         return {}
     placeholders = ", ".join("?" for _ in trial_ids)
-    rows = conn.execute(
-        f"SELECT * FROM sensory_evaluations WHERE trial_id IN ({placeholders})", trial_ids
-    ).fetchall()
+    rows = conn.execute(f"SELECT * FROM sensory_evaluations WHERE trial_id IN ({placeholders})", trial_ids).fetchall()
     return {row["trial_id"]: row for row in rows}
 
 

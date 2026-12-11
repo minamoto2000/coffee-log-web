@@ -1,4 +1,5 @@
 """Descriptive statistics used by trial-derived values and comparisons (01b 7.3, 7.4)."""
+
 import math
 from dataclasses import dataclass
 from statistics import mean, median, median_high, median_low, stdev

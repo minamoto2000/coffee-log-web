@@ -3,6 +3,7 @@
 50 C bloom (A) vs 93 C bloom (B), 15 g dose, three trials each brewed
 alternately, TDS read twice per beverage.
 """
+
 import math
 
 import pytest
@@ -48,8 +49,14 @@ def test_bloom_temperature_experiment_end_to_end(client):
     # 1. fixed beans/equipment, two conditions with timed steps
     equipment = client.post(
         "/equipment-sets",
-        json={"name": "Home V60", "filter_label": "Paper", "brewer_label": "V60",
-              "grinder_label": "Grinder", "grind_setting_unit": "click", "note": None},
+        json={
+            "name": "Home V60",
+            "filter_label": "Paper",
+            "brewer_label": "V60",
+            "grinder_label": "Grinder",
+            "grind_setting_unit": "click",
+            "note": None,
+        },
     ).json()
     created = client.post(
         "/experiments",
@@ -103,7 +110,7 @@ def test_bloom_temperature_experiment_end_to_end(client):
     a, b = body["conditions"]
     assert (a["label"], b["label"]) == ("A", "B")
 
-    a_tds, b_tds = [1.31, 1.34, 1.29], [1.41, 1.44, 1.39]
+    a_tds, _b_tds = [1.31, 1.34, 1.29], [1.41, 1.44, 1.39]
     assert [v["value"] for v in a["metrics"]["tds_pct"]["values"]] == pytest.approx(a_tds)
     assert a["metrics"]["tds_pct"]["n"] == 3
     assert a["metrics"]["tds_pct"]["mean"] == pytest.approx(sum(a_tds) / 3)
@@ -150,14 +157,24 @@ def test_bloom_temperature_experiment_end_to_end(client):
 def test_comparison_default_omits_deviated_trials(client):
     equipment = client.post(
         "/equipment-sets",
-        json={"name": "S", "filter_label": "P", "brewer_label": "V60",
-              "grinder_label": "G", "grind_setting_unit": "click", "note": None},
+        json={
+            "name": "S",
+            "filter_label": "P",
+            "brewer_label": "V60",
+            "grinder_label": "G",
+            "grind_setting_unit": "click",
+            "note": None,
+        },
     ).json()
     experiment = client.post(
         "/experiments",
         json={
-            "title": "t", "hypothesis": "h", "changed_variable": "v", "bean_label": "b",
-            "equipment_set_id": equipment["id"], "extraction_style": "immersion",
+            "title": "t",
+            "hypothesis": "h",
+            "changed_variable": "v",
+            "bean_label": "b",
+            "equipment_set_id": equipment["id"],
+            "extraction_style": "immersion",
             "planned_trials_per_condition": 3,
             "conditions": [
                 {"label": "A", "name": "a", "dose_g": 15, "steps": steps(50)},
@@ -168,8 +185,13 @@ def test_comparison_default_omits_deviated_trials(client):
     condition_b = experiment["conditions"][1]["id"]
     client.post(
         f"/conditions/{condition_b}/trials",
-        json={"brewed_at": "2026-11-05T08:00:00+09:00", "dose_g_actual": 15, "followed_plan": False,
-              "deviation_note": "poured too fast", "tds_readings": [{"tds_pct": 1.5}]},
+        json={
+            "brewed_at": "2026-11-05T08:00:00+09:00",
+            "dose_g_actual": 15,
+            "followed_plan": False,
+            "deviation_note": "poured too fast",
+            "tds_readings": [{"tds_pct": 1.5}],
+        },
     )
 
     default = client.get(f"/experiments/{experiment['id']}/comparison").json()

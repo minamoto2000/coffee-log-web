@@ -4,6 +4,7 @@ Runs only when E2E_BASE_URL points at a running app (CI starts uvicorn on
 an empty database). Unit and API tests cover the rules; this covers the
 pages, their JavaScript and the round trips between them.
 """
+
 import os
 import re
 
@@ -46,7 +47,12 @@ def fill_step(row, start, water, temp):
 def test_core_vertical_slice_in_the_browser(page):
     # equipment
     page.goto("/pages/equipment-sets/new")
-    for name, value in [("name", "E2E V60"), ("brewer_label", "V60"), ("filter_label", "Paper"), ("grinder_label", "Grinder")]:
+    for name, value in [
+        ("name", "E2E V60"),
+        ("brewer_label", "V60"),
+        ("filter_label", "Paper"),
+        ("grinder_label", "Grinder"),
+    ]:
         page.fill(f'input[name="{name}"]', value)
     page.click('button[type="submit"]')
     page.wait_for_url("**/pages/equipment-sets")

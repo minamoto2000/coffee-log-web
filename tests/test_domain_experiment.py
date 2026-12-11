@@ -1,10 +1,7 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from app.domain.experiment import (
     DEVIATED_OR_EXCLUDED,
-    PREMISE,
-    VALIDITY,
-    WARNING_LEVELS,
     DRAFT,
     EY_METHOD_ASSUMPTION,
     MEASUREMENT_REPEATS_MISSING,
@@ -15,7 +12,10 @@ from app.domain.experiment import (
     ORDER_CONFOUNDED,
     PLAN_STRUCTURE_DIFFERS,
     PLANNED_REACHED,
+    PREMISE,
     RUNNING,
+    VALIDITY,
+    WARNING_LEVELS,
     ComparisonWarning,
     TrialRef,
     collect_warnings,
@@ -24,7 +24,7 @@ from app.domain.experiment import (
     next_condition_label,
 )
 
-T0 = datetime(2026, 11, 5, 8, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 5, 8, 0, tzinfo=UTC)
 
 
 def at(hours):
@@ -161,9 +161,7 @@ def test_structure_difference_with_another_variable_is_multiple():
 
 
 def test_missing_condition_counts_as_small():
-    assert ComparisonWarning(N_SMALL) in collect_warnings(
-        **baseline_warning_inputs(n_by_condition={"A": 5})
-    )
+    assert ComparisonWarning(N_SMALL) in collect_warnings(**baseline_warning_inputs(n_by_condition={"A": 5}))
 
 
 # ---- warning levels ---------------------------------------------------------

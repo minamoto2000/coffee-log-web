@@ -2,8 +2,8 @@ import pytest
 
 from app.domain.protocol import (
     MAX_STEPS,
-    ConditionPlan,
     STRUCTURE_PATH,
+    ConditionPlan,
     DiffItem,
     Step,
     brew_ratio,
@@ -202,7 +202,10 @@ def test_structure_and_dose_are_two_variables():
 
 
 def test_no_difference_has_no_variables():
-    assert changed_variables(condition_diff(ConditionPlan(15, 20, three_pours()), ConditionPlan(15, 20, three_pours()))) == ()
+    assert (
+        changed_variables(condition_diff(ConditionPlan(15, 20, three_pours()), ConditionPlan(15, 20, three_pours())))
+        == ()
+    )
 
 
 def test_condition_diff_ignores_notes():

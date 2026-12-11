@@ -1,4 +1,5 @@
 """SQL for trials, TDS readings and sensory evaluations. Never commits."""
+
 import sqlite3
 
 TRIAL_UPDATABLE = (

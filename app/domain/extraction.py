@@ -4,6 +4,7 @@ Only the beverage-mass method is implemented in the MVP. It ignores the
 liquid retained in the grounds, which is acceptable for percolation but
 underestimates EY for immersion and hybrid brewers.
 """
+
 from dataclasses import dataclass, field
 
 BEVERAGE_MASS_V1 = "BEVERAGE_MASS_V1"

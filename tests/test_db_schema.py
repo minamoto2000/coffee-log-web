@@ -3,6 +3,7 @@
 The request schema validates the same rules first; these tests make sure
 invalid rows cannot be written even if a code path skips that validation.
 """
+
 import sqlite3
 
 import pytest
@@ -22,9 +23,7 @@ def conn(tmp_path, monkeypatch):
 def insert(conn, table, **values):
     columns = ", ".join(values)
     placeholders = ", ".join("?" for _ in values)
-    cursor = conn.execute(
-        f"INSERT INTO {table} ({columns}) VALUES ({placeholders})", tuple(values.values())
-    )
+    cursor = conn.execute(f"INSERT INTO {table} ({columns}) VALUES ({placeholders})", tuple(values.values()))
     return cursor.lastrowid
 
 
@@ -61,9 +60,7 @@ def make_condition(conn, experiment_id, label="A"):
 
 
 def pour(conn, condition_id, seq=1, **overrides):
-    values = dict(
-        condition_id=condition_id, seq=seq, step_type="pour", start_s=0, water_g=30, kettle_temp_c=93
-    )
+    values = dict(condition_id=condition_id, seq=seq, step_type="pour", start_s=0, water_g=30, kettle_temp_c=93)
     values.update(overrides)
     return insert(conn, "protocol_steps", **values)
 
@@ -93,10 +90,16 @@ def test_init_db_is_idempotent(conn):
 def test_valid_rows_are_accepted(conn):
     condition_id = make_condition(conn, make_experiment(conn))
     pour(conn, condition_id, seq=1)
-    insert(conn, "protocol_steps", condition_id=condition_id, seq=2, step_type="agitate",
-           start_s=10, agitation_method="stir")
-    insert(conn, "protocol_steps", condition_id=condition_id, seq=3, step_type="other",
-           start_s=20, label="open valve")
+    insert(
+        conn,
+        "protocol_steps",
+        condition_id=condition_id,
+        seq=2,
+        step_type="agitate",
+        start_s=10,
+        agitation_method="stir",
+    )
+    insert(conn, "protocol_steps", condition_id=condition_id, seq=3, step_type="other", start_s=20, label="open valve")
     trial_id = make_trial(conn, condition_id)
     insert(conn, "tds_readings", trial_id=trial_id, tds_pct=1.38, sample_temp_c=25.0)
     insert(conn, "sensory_evaluations", trial_id=trial_id, overall_score=7, blinded=0)
@@ -203,8 +206,9 @@ def test_invalid_trial_rows_are_rejected(conn, overrides):
 def test_deviation_and_exclusion_with_reasons_are_accepted(conn):
     condition_id = make_condition(conn, make_experiment(conn))
 
-    make_trial(conn, condition_id, followed_plan=0, deviation_note="poured too fast",
-               excluded=1, exclusion_reason="spilled")
+    make_trial(
+        conn, condition_id, followed_plan=0, deviation_note="poured too fast", excluded=1, exclusion_reason="spilled"
+    )
 
     assert count(conn, "trials") == 1
 

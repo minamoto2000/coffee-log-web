@@ -13,10 +13,11 @@ ends and RFC 4180 quoting. Empty cell = null, booleans are true / false.
 Measured values are written as stored; derived values are rounded to 4
 decimals. Read the columns by header: columns may be added later.
 """
+
 import csv
 import io
 from contextlib import closing
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from app.config import APP_TIMEZONE
 from app.db import get_connection
@@ -77,7 +78,7 @@ def trials_csv(experiment_id: int) -> str:
                 "condition_id": row["condition_id"],
                 "trial_id": row["id"],
                 "trial_no": row["trial_no"],
-                "brewed_at": brewed_at.astimezone(timezone.utc).isoformat(),
+                "brewed_at": brewed_at.astimezone(UTC).isoformat(),
                 "dose_g_actual": row["dose_g_actual"],
                 "beverage_mass_g": row["beverage_mass_g"],
                 "brew_time_s": row["brew_time_s"],

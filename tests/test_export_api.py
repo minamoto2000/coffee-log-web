@@ -1,4 +1,5 @@
 """CSV export: format, content and reproduction of the comparison statistics."""
+
 import csv
 import io
 import math
@@ -40,8 +41,14 @@ BREWS = [
 def experiment(client):
     equipment = client.post(
         "/equipment-sets",
-        json={"name": "Set", "filter_label": "Paper", "brewer_label": "V60", "grinder_label": "Grinder",
-              "grind_setting_unit": "click", "note": None},
+        json={
+            "name": "Set",
+            "filter_label": "Paper",
+            "brewer_label": "V60",
+            "grinder_label": "Grinder",
+            "grind_setting_unit": "click",
+            "note": None,
+        },
     ).json()
     created = client.post(
         "/experiments",
@@ -132,9 +139,10 @@ def test_trials_csv_values(client, experiment):
 
 def test_excluded_trials_are_exported_with_their_flag(client, experiment):
     trial_id = experiment["trial_ids"][0]
-    assert client.patch(
-        f"/trials/{trial_id}", json={"excluded": True, "exclusion_reason": "wrong grinder"}
-    ).status_code == 200
+    assert (
+        client.patch(f"/trials/{trial_id}", json={"excluded": True, "exclusion_reason": "wrong grinder"}).status_code
+        == 200
+    )
 
     rows = read_csv(client.get(f"/experiments/{experiment['id']}/export/trials.csv"))
 
@@ -174,7 +182,8 @@ def test_comparison_statistics_can_be_recomputed_from_the_csv_files(client, expe
 
     for label in ("A", "B"):
         included = [
-            row for row in trials
+            row
+            for row in trials
             if row["condition_label"] == label
             and row["excluded"] == "false"
             and (include_deviated or row["followed_plan"] == "true")
@@ -202,8 +211,13 @@ def test_export_of_an_experiment_without_trials_has_only_headers(client, experim
     other = client.post(
         "/experiments",
         json={
-            "title": "empty", "hypothesis": "h", "changed_variable": "c", "bean_label": "b",
-            "equipment_set_id": 1, "extraction_style": "percolation", "planned_trials_per_condition": 3,
+            "title": "empty",
+            "hypothesis": "h",
+            "changed_variable": "c",
+            "bean_label": "b",
+            "equipment_set_id": 1,
+            "extraction_style": "percolation",
+            "planned_trials_per_condition": 3,
             "conditions": [
                 {"label": "A", "name": "a", "dose_g": 15, "steps": steps(50)},
                 {"label": "B", "name": "b", "dose_g": 15, "steps": steps(93)},

@@ -1,4 +1,5 @@
 """Assemble the condition comparison from stored trials (01b 7.4)."""
+
 from contextlib import closing
 from datetime import date, datetime
 
