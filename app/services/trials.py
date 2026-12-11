@@ -1,4 +1,5 @@
 """Business rules for trials, TDS readings and sensory evaluations (01b 7, 8.3, 8.4, 8.6)."""
+
 import sqlite3
 from contextlib import closing
 from datetime import date, datetime

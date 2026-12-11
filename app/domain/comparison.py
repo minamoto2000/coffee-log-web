@@ -7,6 +7,7 @@ Sensory scores are ordinal (01b 6.7): their steps are not assumed to be
 equal, so no difference between conditions is computed for them. Their
 median is read as median_low / median_high, not as an averaged midpoint.
 """
+
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -109,8 +110,7 @@ def compare(
     included = [trial for trial in ordered if is_included(trial, include_deviated)]
 
     conditions = {
-        label: _condition([trial for trial in included if trial.condition_label == label], label)
-        for label in LABELS
+        label: _condition([trial for trial in included if trial.condition_label == label], label) for label in LABELS
     }
     differences = {
         name: _mean_difference(conditions["A"].metrics[name].summary, conditions["B"].metrics[name].summary)

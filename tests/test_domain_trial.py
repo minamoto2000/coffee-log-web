@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -25,15 +25,15 @@ def test_trial_measures_without_beverage_mass():
 
 
 def test_days_since_roast_crosses_midnight_in_local_time():
-    brewed_at = datetime(2026, 11, 4, 23, 30, tzinfo=timezone.utc)  # 2026-11-05 08:30 in Tokyo
+    brewed_at = datetime(2026, 11, 4, 23, 30, tzinfo=UTC)  # 2026-11-05 08:30 in Tokyo
 
     assert days_since_roast(date(2026, 10, 28), brewed_at, TOKYO) == 8
-    assert days_since_roast(date(2026, 10, 28), brewed_at, timezone.utc) == 7
+    assert days_since_roast(date(2026, 10, 28), brewed_at, UTC) == 7
 
 
 def test_days_since_roast_without_roast_date():
-    assert days_since_roast(None, datetime(2026, 11, 5, tzinfo=timezone.utc), TOKYO) is None
+    assert days_since_roast(None, datetime(2026, 11, 5, tzinfo=UTC), TOKYO) is None
 
 
 def test_days_since_roast_before_roast_is_negative():
-    assert days_since_roast(date(2026, 11, 6), datetime(2026, 11, 5, tzinfo=timezone.utc), TOKYO) == -1
+    assert days_since_roast(date(2026, 11, 6), datetime(2026, 11, 5, tzinfo=UTC), TOKYO) == -1

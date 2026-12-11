@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, field_validator
 
@@ -9,8 +9,8 @@ def normalize_stored_datetime(value: datetime) -> datetime:
     SQLite's CURRENT_TIMESTAMP is stored without an offset but is UTC.
     """
     if value.tzinfo is None or value.utcoffset() is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 class TimestampsRead(BaseModel):
@@ -27,4 +27,4 @@ def require_offset_utc(value: datetime) -> datetime:
     """Request datetimes must carry an offset; they are stored as UTC."""
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("datetime must include a timezone offset")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)

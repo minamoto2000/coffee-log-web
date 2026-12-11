@@ -1,4 +1,5 @@
 """Request / response schemas for experiments and conditions (01b 7.1, 7.2, 8.1, 8.2)."""
+
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal

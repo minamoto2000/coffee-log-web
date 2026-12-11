@@ -1,6 +1,7 @@
 """Comparison logic checked against values computed by hand (01b 1.2, 7.4)."""
+
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -21,11 +22,24 @@ from app.domain.experiment import (
     ComparisonWarning,
 )
 
-T0 = datetime(2026, 11, 5, 8, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 5, 8, 0, tzinfo=UTC)
 
 
-def trial(label, trial_id, hour, readings, beverage, *, overall=7, acidity=3, blinded=True,
-          followed_plan=True, excluded=False, brew_time=200, days_since_roast=None):
+def trial(
+    label,
+    trial_id,
+    hour,
+    readings,
+    beverage,
+    *,
+    overall=7,
+    acidity=3,
+    blinded=True,
+    followed_plan=True,
+    excluded=False,
+    brew_time=200,
+    days_since_roast=None,
+):
     return TrialData(
         condition_label=label,
         trial_id=trial_id,
@@ -37,8 +51,15 @@ def trial(label, trial_id, hour, readings, beverage, *, overall=7, acidity=3, bl
         beverage_mass_g=beverage,
         brew_time_s=brew_time,
         tds_readings_pct=tuple(readings),
-        sensory={"overall_score": overall, "acidity": acidity, "sweetness": None, "bitterness": None,
-                 "body": None, "aroma": None, "blinded": blinded},
+        sensory={
+            "overall_score": overall,
+            "acidity": acidity,
+            "sweetness": None,
+            "bitterness": None,
+            "body": None,
+            "aroma": None,
+            "blinded": blinded,
+        },
         days_since_roast=days_since_roast,
     )
 
@@ -114,7 +135,9 @@ def test_excluded_and_deviated_trials_are_omitted_by_default():
     ]
 
     default = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
-    with_deviated = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation", include_deviated=True)
+    with_deviated = compare(
+        trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation", include_deviated=True
+    )
 
     assert default.conditions["B"].included_trial_count == 3
     assert ComparisonWarning(DEVIATED_OR_EXCLUDED, count=2) in default.warnings
@@ -131,7 +154,10 @@ def test_blocked_order_is_warned():
         trial("B", 4, 3, [1.4, 1.4], 212),
     ]
 
-    assert ComparisonWarning(ORDER_CONFOUNDED) in compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation").warnings
+    assert (
+        ComparisonWarning(ORDER_CONFOUNDED)
+        in compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation").warnings
+    )
 
 
 def test_unblinded_and_single_readings_are_warned():
@@ -190,7 +216,12 @@ def test_even_number_of_ordinal_scores_keeps_both_middle_values():
         trial("B", 4, 3, [1.42], 211, overall=7),
     ]
 
-    summary = compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation").conditions["A"].metrics["overall_score"].summary
+    summary = (
+        compare(trials, changed_variables=("steps.kettle_temp_c",), extraction_style="percolation")
+        .conditions["A"]
+        .metrics["overall_score"]
+        .summary
+    )
 
     assert summary.median == 7  # averaged midpoint: not a score anyone gave
     assert (summary.median_low, summary.median_high) == (6, 8)

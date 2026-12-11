@@ -1,0 +1,23 @@
+# Tool configuration only (this project is not packaged).
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", "scratch"]
+
+[tool.ruff.lint]
+# Correctness (pyflakes / pycodestyle errors), import order, pyupgrade, bugbear.
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+# B905 (zip strict=): adding strict= can raise at runtime, i.e. a behaviour change.
+# Deferred to a separate audit PR; revisit there.
+ignore = ["B905"]
+
+[tool.bandit]
+# Scan application code only; tests legitimately use `assert`.
+exclude_dirs = ["tests", ".venv", "scratch"]
+# B608 (string-built SQL) is skipped for this project, reviewed manually: every
+# f-string SQL in app/repositories interpolates only column/table names taken from
+# module-level allowlists or "?" placeholder lists; all values are bound parameters.
+# Residual: insert_experiment() joins caller-supplied dict keys; tracked for the
+# follow-up audit PR. Do not extend this skip list without a written rationale.
+skips = ["B608"]

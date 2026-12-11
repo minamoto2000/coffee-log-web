@@ -1,4 +1,5 @@
 """Response schema of GET /experiments/{id}/comparison (01b 7.4)."""
+
 from datetime import datetime
 from typing import Literal
 

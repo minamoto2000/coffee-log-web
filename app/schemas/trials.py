@@ -1,4 +1,5 @@
 """Request / response schemas for trials, TDS readings and sensory evaluations (01b 6.4-6.6, 7.3, 8.3)."""
+
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated

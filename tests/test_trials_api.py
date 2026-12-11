@@ -121,9 +121,7 @@ def test_days_since_roast_uses_the_local_date(client, experiment):
 
 
 def test_minimal_trial_has_null_ey_with_reason(client, experiment):
-    trial = create_trial(
-        client, experiment["A"], beverage_mass_g=None, brew_time_s=None, tds_readings=[], sensory=None
-    )
+    trial = create_trial(client, experiment["A"], beverage_mass_g=None, brew_time_s=None, tds_readings=[], sensory=None)
 
     assert trial["derived"]["ey_pct"]["value"] is None
     assert trial["derived"]["ey_pct"]["null_reason"] == "NO_TDS_READING"
@@ -311,9 +309,7 @@ def test_trials_drive_experiment_status_and_locks(client, experiment):
     create_trial(client, experiment["A"])
 
     running = client.get(f"/experiments/{experiment['id']}").json()
-    locked = client.put(
-        f"/conditions/{experiment['A']}/protocol", json={"dose_g": 16, "steps": steps(50)}
-    )
+    locked = client.put(f"/conditions/{experiment['A']}/protocol", json={"dose_g": 16, "steps": steps(50)})
     create_trial(client, experiment["B"], brewed_at="2026-11-05T09:30:00+09:00")
     reached = client.get(f"/experiments/{experiment['id']}").json()
 

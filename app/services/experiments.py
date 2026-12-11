@@ -1,4 +1,5 @@
 """Business rules for experiments and conditions (01b 5, 7.2, 8.2, 8.6)."""
+
 import sqlite3
 from contextlib import closing
 from datetime import datetime
@@ -85,9 +86,7 @@ def update(experiment_id: int, data: ExperimentUpdate) -> ExperimentRead:
                 name for name in FIXED_FIELDS if name in updates and _stored(updates[name]) != current[name]
             ]
             if changed_fixed and repository.count_trials_for_experiment(conn, experiment_id) > 0:
-                raise ConflictError(
-                    "Fixed conditions cannot change after trials exist: " + ", ".join(changed_fixed)
-                )
+                raise ConflictError("Fixed conditions cannot change after trials exist: " + ", ".join(changed_fixed))
 
             if "equipment_set_id" in updates and updates["equipment_set_id"] != current["equipment_set_id"]:
                 equipment = equipment_repository.find_active_by_id(conn, updates["equipment_set_id"])

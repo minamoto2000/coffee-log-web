@@ -4,6 +4,7 @@ These check that each page renders the values it is responsible for and
 that its inline JavaScript parses. Form behaviour is checked by hand
 (see the PR description); HTTP 200 alone is not treated as E2E evidence.
 """
+
 import re
 import shutil
 import subprocess
@@ -35,8 +36,14 @@ def steps(first_pour_temp):
 def experiment(client):
     equipment = client.post(
         "/equipment-sets",
-        json={"name": "Home V60", "filter_label": "Paper", "brewer_label": "V60",
-              "grinder_label": "Grinder", "grind_setting_unit": "click", "note": None},
+        json={
+            "name": "Home V60",
+            "filter_label": "Paper",
+            "brewer_label": "V60",
+            "grinder_label": "Grinder",
+            "grind_setting_unit": "click",
+            "note": None,
+        },
     ).json()
     body = client.post(
         "/experiments",
@@ -58,9 +65,14 @@ def experiment(client):
     condition_a = body["conditions"][0]["id"]
     trial = client.post(
         f"/conditions/{condition_a}/trials",
-        json={"brewed_at": "2026-11-05T08:30:00+09:00", "dose_g_actual": 15.02, "beverage_mass_g": 212.4,
-              "followed_plan": True, "tds_readings": [{"tds_pct": 1.38}, {"tds_pct": 1.40}],
-              "sensory": {"overall_score": 7, "blinded": False}},
+        json={
+            "brewed_at": "2026-11-05T08:30:00+09:00",
+            "dose_g_actual": 15.02,
+            "beverage_mass_g": 212.4,
+            "followed_plan": True,
+            "tds_readings": [{"tds_pct": 1.38}, {"tds_pct": 1.40}],
+            "sensory": {"overall_score": 7, "blinded": False},
+        },
     ).json()
     return {"id": body["id"], "trial_id": trial["id"]}
 
@@ -136,7 +148,7 @@ def test_experiment_detail_shows_diff_plan_and_trials(client, experiment, tmp_pa
 def test_trial_form_preselects_next_condition(client, experiment, tmp_path):
     html = get_page(client, f"/pages/experiments/{experiment['id']}/trials/new")
 
-    assert re.search(r'selected>\s*B：93℃蒸らし（次に淹れる条件）', html)
+    assert re.search(r"selected>\s*B：93℃蒸らし（次に淹れる条件）", html)
     assert_scripts_parse(html, tmp_path)
 
 
@@ -158,7 +170,7 @@ def test_comparison_page_shows_values_spread_and_warnings(client, experiment):
     assert 'data-code="N_SMALL"' in html
     assert 'data-code="NOT_BLINDED"' in html
     # Standing premises are folded away; the validity list is empty here.
-    premise = html[html.index('data-level="premise"'):]
+    premise = html[html.index('data-level="premise"') :]
     assert 'data-code="N_SMALL"' in premise and 'data-code="NOT_BLINDED"' in premise
     assert "<summary>データの前提" in html
     assert 'data-level="validity"' not in html
@@ -183,8 +195,14 @@ def test_missing_pages_return_404(client):
 def test_equipment_set_pages(client, tmp_path):
     created = client.post(
         "/equipment-sets",
-        json={"name": "Home V60", "filter_label": "Paper", "brewer_label": "V60",
-              "grinder_label": "Grinder", "grind_setting_unit": "click", "note": None},
+        json={
+            "name": "Home V60",
+            "filter_label": "Paper",
+            "brewer_label": "V60",
+            "grinder_label": "Grinder",
+            "grind_setting_unit": "click",
+            "note": None,
+        },
     ).json()
 
     listing = get_page(client, "/pages/equipment-sets")

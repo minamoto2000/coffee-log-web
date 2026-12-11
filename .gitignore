@@ -4,3 +4,7 @@ __pycache__/
 *.pyc
 coffee_log_web.db
 test.py
+# Local-only Claude Code settings (never commit)
+.claude/settings.local.json
+.ruff_cache/
+.pytest_cache/

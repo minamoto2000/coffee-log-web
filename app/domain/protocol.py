@@ -2,6 +2,7 @@
 
 Waiting is not a step type: it is the gap between steps.
 """
+
 import re
 from dataclasses import dataclass, fields
 

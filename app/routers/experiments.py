@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Response
 
+from app.schemas.comparison import ComparisonRead
 from app.schemas.experiments import (
     ConditionRead,
     ConditionUpdate,
@@ -9,7 +10,6 @@ from app.schemas.experiments import (
     ExperimentUpdate,
     ProtocolIn,
 )
-from app.schemas.comparison import ComparisonRead
 from app.services import comparison as comparison_service
 from app.services import experiments as service
 from app.services import export as export_service
@@ -56,14 +56,10 @@ def export_trials(experiment_id: int) -> Response:
     return _csv_response(export_service.trials_csv(experiment_id), f"experiment-{experiment_id}-trials.csv")
 
 
-@router.get(
-    "/experiments/{experiment_id}/export/tds-readings.csv", response_class=Response, responses=CSV_RESPONSE
-)
+@router.get("/experiments/{experiment_id}/export/tds-readings.csv", response_class=Response, responses=CSV_RESPONSE)
 def export_tds_readings(experiment_id: int) -> Response:
     """One row per TDS reading; join to trials.csv on trial_id."""
-    return _csv_response(
-        export_service.tds_readings_csv(experiment_id), f"experiment-{experiment_id}-tds-readings.csv"
-    )
+    return _csv_response(export_service.tds_readings_csv(experiment_id), f"experiment-{experiment_id}-tds-readings.csv")
 
 
 @router.patch("/experiments/{experiment_id}")

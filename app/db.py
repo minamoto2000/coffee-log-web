@@ -7,11 +7,13 @@ from pathlib import Path
 # COFFEE_LOG_DB_PATH lets the E2E run (and anyone) point the app at another file.
 DB_PATH = Path(os.environ.get("COFFEE_LOG_DB_PATH", Path(__file__).resolve().parent.parent / "coffee_log_web.db"))
 
+
 def get_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
 
 @contextmanager
 def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
