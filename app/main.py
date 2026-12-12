@@ -15,7 +15,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Coffee Log Web", lifespan=lifespan)
+app = FastAPI(title="Your Drip", lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory=PROJECT_ROOT / "static"), name="static")
 
