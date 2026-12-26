@@ -267,7 +267,12 @@ COFFEE_LOG_DB_PATH=/tmp/e2e.db uvicorn app.main:app --port 8001 &
 E2E_BASE_URL=http://127.0.0.1:8001 python -m pytest -q tests/e2e
 ```
 
-CI（`.github/workflows/tests.yml`）はpushとpull requestごとに、clean checkout → 依存の導入 → `compileall` → pytest → uvicornの起動確認、と別ジョブでE2Eを実行します。
+CI（`.github/workflows/tests.yml`）はpushとpull requestごとに、次の4ジョブを実行します。
+
+- `pytest`：clean checkout → 依存の導入 → `compileall` → pytest → uvicornの起動確認
+- `quality`：`ruff` によるlintとフォーマット確認、`bandit` による静的セキュリティ検査（`app/` の中・高リスク）、`pip-audit` による依存パッケージの脆弱性監査（`requirements.txt`）
+- `e2e`：PlaywrightとChromiumで、実サーバーに対するブラウザ操作を確認
+- `windows-startup`：Windows環境（Python 3.14）で、タイムゾーンを使う日数計算とアプリの起動を確認
 
 ## 対象外
 
